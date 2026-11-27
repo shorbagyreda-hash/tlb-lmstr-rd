@@ -154,12 +154,12 @@ textarea{min-height:90px;resize:vertical;font-size:12.5px;direction:ltr;text-ali
 .counter span{font-size:12px;font-weight:700;color:var(--muted)}
 
 /* report table */
-.tblwrap{overflow-x:auto;border:1.5px solid var(--line);border-radius:16px;background:var(--card);scroll-behavior:smooth}
+.tblwrap{overflow-x:auto;border:1.5px solid var(--line);border-radius:16px;background:var(--card)}
 table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13.5px}
 th,td{padding:10px 10px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:700}
 th{background:var(--soft);font-size:12px;color:var(--muted);font-weight:800}
-td.nmcell,th.nmcell{position:sticky;right:0;background:var(--card);text-align:right;font-weight:800;min-width:130px;box-shadow:-6px 0 8px -6px rgba(0,0,0,.15);z-index:2}
-th.nmcell{background:var(--soft);z-index:3}
+td.nmcell,th.nmcell{background:var(--card);color:var(--ink);text-align:right;font-weight:800;min-width:130px}
+th.nmcell{background:var(--soft)}
 td.total{font-weight:900;color:var(--primary);font-size:15px}
 .absent-val{color:var(--bad);font-weight:900}
 .medals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
@@ -184,7 +184,7 @@ td.total{font-weight:900;color:var(--primary);font-size:15px}
 .paybtn:active{transform:scale(.97)}
 
 /* bottom nav */
-.bottomnav{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:50%;transform:translateX(-50%);z-index:50;display:flex;gap:2px;background:var(--nav-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:99px;box-shadow:0 14px 34px rgba(23,48,58,.22);padding:6px;max-width:calc(100vw - 20px)}
+.bottomnav{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:50%;transform:translateX(-50%);z-index:50;display:flex;gap:2px;background:var(--nav-bg);border:1px solid var(--line);border-radius:99px;box-shadow:0 14px 34px rgba(23,48,58,.22);padding:6px;max-width:calc(100vw - 20px)}
 .bottomnav button{border:none;background:transparent;border-radius:99px;min-height:52px;padding:6px 13px;font-size:11.5px;font-weight:800;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.25}
 .bottomnav button .em{font-size:19px}
 .bottomnav button.on{background:var(--primary);color:#fff}
@@ -217,6 +217,24 @@ td.total{font-weight:900;color:var(--primary);font-size:15px}
 .gmeta{display:flex;gap:10px;align-items:center}
 .gstat{white-space:nowrap}
 .srow-att{flex-wrap:nowrap}
+/* ===== صفوف الطلاب: الاسم سطر كامل فوق، والأزرار صف واحد تحته ===== */
+.srow-col{flex-direction:column;align-items:stretch;gap:8px}
+.row-name{min-width:0}
+.row-name .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12.5px,4vw,15px);line-height:1.35}
+/* ===== صف المصاريف: الاسم والحالة والروابط يمين، زر دفع واحد شمال ===== */
+.srow-fee{gap:12px}
+.fee-main{flex:1;min-width:0}
+.fee-name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;font-size:clamp(13px,4.2vw,15.5px);line-height:1.35}
+.fee-status{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.fee-status.st-bad{color:var(--bad)}
+.fee-status.st-ok{color:var(--ok)}
+.fee-status.st-warn{color:var(--warn)}
+.fee-links{display:flex;gap:6px;align-items:center;margin-top:3px}
+.fee-links .flink{border:none;background:none;padding:0 2px;font-size:12px;font-weight:800;color:var(--primary);cursor:pointer;text-decoration:underline;min-height:28px}
+.fee-links .fsep{color:var(--muted);font-size:12px}
+.fee-amt{display:none;margin-top:4px}
+.fee-amt.open{display:flex}
+.fee-side{align-self:center;flex:none}
 .gender-pick{display:flex;gap:8px}
 .gender-pick .chipbtn{flex:1}
 .teacher-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -843,7 +861,7 @@ function renderHome(){
       var opts=DB.groups.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.groupId?" selected":"")+">"+esc(x.name)+"</option>"}).join("");
       return '<div class="srow"><div style="flex:1;min-width:140px"><label class="fl">الاسم</label><input type="text" id="esName" value="'+esc(s.name)+'"></div><div style="flex:1;min-width:120px"><label class="fl">رقم ولي الأمر</label><input type="tel" id="esPhone" value="'+esc(s.parentPhone||"")+'" dir="ltr" style="text-align:right"></div><div style="flex:1;min-width:120px"><label class="fl">المجموعة</label><select id="esGroup">'+opts+'</select></div><div style="flex:1;min-width:110px"><label class="fl">النوع</label><select id="esGender"><option value="f"'+(s.gender==="f"?" selected":"")+'>👧 بنت</option><option value="m"'+(s.gender!=="f"?" selected":"")+'>👦 ولد</option></select></div><label class="checkrow" style="flex:1;min-width:170px"><input type="checkbox" id="esExempt"'+(s.exempt?" checked":"")+' /> 🆓 معفي من المصاريف</label><div class="row-actions"><button class="btn btn-pri btn-sm" data-act="ssave" data-id="'+s.id+'">حفظ</button><button class="btn btn-soft btn-sm" data-act="scancel">إلغاء</button></div></div>';
     }
-    return '<div class="srow"><div style="flex:1;min-width:0"><span class="nm">'+esc(s.name)+'</span>'+(s.exempt?'<div class="row-chip"><span class="chip chip-exempt">🆓 معفي من المصاريف</span></div>':"")+'<div class="meta">'+(g?esc(g.name):"بدون مجموعة")+(s.parentPhone?' · <span dir="ltr">'+esc(s.parentPhone)+"</span>":"")+'</div></div><div class="row-actions"><button class="btn btn-soft btn-sm" data-act="sedit" data-id="'+s.id+'">✏️ تعديل</button><button class="btn btn-danger btn-sm" data-act="sdel" data-id="'+s.id+'">'+confirmLabel("s:"+s.id,"🗑️ حذف")+'</button></div></div>';
+    return '<div class="srow srow-col"><div class="row-name"><span class="nm">'+esc(s.name)+'</span>'+(s.exempt?'<div class="row-chip"><span class="chip chip-exempt">🆓 معفي من المصاريف</span></div>':"")+'<div class="meta">'+(g?esc(g.name):"بدون مجموعة")+(s.parentPhone?' · <span dir="ltr">'+esc(s.parentPhone)+"</span>":"")+'</div></div><div class="row-actions"><button class="btn btn-soft btn-sm" data-act="sedit" data-id="'+s.id+'">✏️ تعديل</button><button class="btn btn-danger btn-sm" data-act="sdel" data-id="'+s.id+'">'+confirmLabel("s:"+s.id,"🗑️ حذف")+'</button></div></div>';
   }).join("");
   var ls=$("#lastSave");if(ls)ls.textContent=DB.lastSave?new Date(DB.lastSave).toLocaleString("ar-EG"):"—";
   renderDailyOptions();
@@ -880,7 +898,7 @@ function renderGrades(){
   var pg=pageSlice(students,G.qPage);G.qPage=pg.page;
   $("#quizList").innerHTML=students.length?pg.items.map(function(s){
     var v=getQuizScore(s.id,G.month,G.quizNo);var isAbs=v==="غ";
-    return '<div class="srow"><span class="nm" style="flex:1;min-width:0">'+esc(s.name)+'</span><button type="button" class="gbtn'+(isAbs?" abs":"")+'" data-gabs="'+s.id+'" aria-label="غائب">غ</button><input class="scorein" data-score-quiz="'+s.id+'" type="text" inputmode="decimal" placeholder="—" value="'+(v===null?"":esc(String(v)))+'"></div>';
+    return '<div class="srow srow-col"><div class="row-name"><span class="nm">'+esc(s.name)+'</span></div><div class="row-actions"><button type="button" class="gbtn'+(isAbs?" abs":"")+'" data-gabs="'+s.id+'" aria-label="غائب">غ</button><input class="scorein" data-score-quiz="'+s.id+'" type="text" inputmode="decimal" placeholder="—" value="'+(v===null?"":esc(String(v)))+'"></div></div>';
   }).join(""):'<div class="empty">مفيش طلاب في المجموعة — أضف طلاب من الرئيسية 🏠</div>';
   $("#qPageLbl").textContent=students.length?("صفحة "+(pg.page+1)+" من "+pg.pages+" · "+students.length+" طالب"):"";
   $("#qPrev").disabled=pg.page<=0;$("#qNext").disabled=pg.page>=pg.pages-1;
@@ -894,7 +912,7 @@ function renderGrades(){
   var ep=pageSlice(students,G.ePage);G.ePage=ep.page;
   $("#examList").innerHTML=!ex?"":(students.length?ep.items.map(function(s){
     var v=getExamScore(ex.id,s.id);
-    return '<div class="srow"><span class="nm" style="flex:1;min-width:0">'+esc(s.name)+'</span><span class="small muted" style="font-weight:700">من '+fmt(ex.maxScore)+'</span><input class="scorein" data-score-exam="'+s.id+'" type="text" inputmode="decimal" placeholder="—" value="'+(v===null?"":esc(String(v)))+'"></div>';
+    return '<div class="srow srow-col"><div class="row-name"><span class="nm">'+esc(s.name)+'</span></div><div class="row-actions"><span class="small muted" style="font-weight:700">من '+fmt(ex.maxScore)+'</span><input class="scorein" data-score-exam="'+s.id+'" type="text" inputmode="decimal" placeholder="—" value="'+(v===null?"":esc(String(v)))+'"></div></div>';
   }).join(""):'<div class="empty">مفيش طلاب في المجموعة — أضف طلاب من الرئيسية 🏠</div>');
   $("#ePageLbl").textContent=ex&&students.length?("صفحة "+(ep.page+1)+" من "+ep.pages+" · "+students.length+" طالب"):"";
   $("#ePrev").disabled=ep.page<=0;$("#eNext").disabled=ep.page>=ep.pages-1;
@@ -924,7 +942,7 @@ function renderAtt(){
   $("#attList").innerHTML=list.length?list.map(function(s){
     var st=getAtt(A.date,s.id);if(st==="p")p++;if(st==="a")a++;
     var g=groupById(s.groupId);
-    return '<div class="srow srow-att"><div style="flex:1;min-width:0"><span class="nm">'+esc(s.name)+'</span>'+(A.groupId?"":'<div class="row-chip"><span class="chip chip-soft">'+esc(g?g.name:"—")+"</span></div>")+'</div><div class="att-pair"><button type="button" class="attbtn'+(st==="p"?" p-on":"")+'" data-att="p" data-id="'+s.id+'">✅ حضر</button><button type="button" class="attbtn'+(st==="a"?" a-on":"")+'" data-att="a" data-id="'+s.id+'">❌ غاب</button></div></div>';
+    return '<div class="srow srow-att srow-col"><div class="row-name"><span class="nm">'+esc(s.name)+'</span>'+(A.groupId?"":'<div class="row-chip"><span class="chip chip-soft">'+esc(g?g.name:"—")+"</span></div>")+'</div><div class="att-pair"><button type="button" class="attbtn'+(st==="p"?" p-on":"")+'" data-att="p" data-id="'+s.id+'">✅ حضر</button><button type="button" class="attbtn'+(st==="a"?" a-on":"")+'" data-att="a" data-id="'+s.id+'">❌ غاب</button></div></div>';
   }).join(""):'<div class="empty">مفيش طلاب — أضف طلاب من الرئيسية 🏠</div>';
   list.forEach(function(s){var st=getAtt(A.date,s.id);/* counters already counted above for listed */});
   var pp=list.filter(function(s){return getAtt(A.date,s.id)==="p"}).length;
@@ -1004,7 +1022,7 @@ function renderReport(){
     '<p class="small muted" style="font-weight:800;margin:0 0 10px">كشف '+esc(g.name)+' — '+monthLabel(R.month)+' · الإجمالي المعروض: <b style="color:var(--primary)">'+fmt(rep.denominator)+'</b></p>'+
     '<div class="rowflex" style="align-items:stretch;margin-bottom:10px"><button class="btn btn-soft" id="sortToggle" type="button">'+(R.sorted?"↩️ رجّع الترتيب الأصلي":"🏅 رتّب بالأعلى")+'</button><button class="btn btn-pri" id="csvBtn" type="button">📋 نسخ الكشف CSV</button><span class="tblnav noflex" style="display:flex"><button class="btn btn-soft btn-sm" id="tblR" type="button">‹</button><button class="btn btn-soft btn-sm" id="tblL" type="button">›</button></span></div>'+
     '<div class="tblwrap" id="tblWrap"><table><thead>'+head+"</thead><tbody>"+rowsHtml+"</tbody></table></div>"+
-    '<p class="small muted" style="font-weight:600;margin-top:8px">اسحب الجدول يمين وشمال أو استخدم الأسهم · عمود الطالب ثابت</p>';
+    '<p class="small muted" style="font-weight:600;margin-top:8px">اسحب الجدول يمين وشمال أو استخدم الأسهم</p>';
   $("#sortToggle").addEventListener("click",function(){R.sorted=!R.sorted;renderReport()});
   $("#csvBtn").addEventListener("click",function(){copyReportCSV(rep,display)});
   $("#tblR").addEventListener("click",function(){$("#tblWrap").scrollBy({left:240,behavior:"smooth"})});
@@ -1062,24 +1080,28 @@ function renderFees(){
   info.innerHTML='<div class="counters" style="margin-bottom:6px"><div class="counter"><b>'+fmt(fee*paying.length)+' ج</b><span>مستحق المجموعة (بدون المعفيين)</span></div><div class="counter"><b style="color:var(--ok)">'+fmt(gPaid)+' ج</b><span>مدفوع المجموعة</span></div><div class="counter"><b>'+paying.length+'</b><span>طالب يدفع × '+fmt(fee)+' ج</span></div></div>'+(exemptCount?'<p class="small muted" style="font-weight:700;margin:0 0 4px">🆓 '+exemptCount+' طالب معفي في المجموعة دي — غير محسوب في المستحق.</p>':"");
   list.innerHTML=students.length?students.map(function(s){
     if(s.exempt){
-      return '<div class="srow exempt"><div style="flex:1;min-width:0"><span class="nm">'+esc(s.name)+'</span><div class="meta">معفي من المصاريف — لا يُحسب في المستحق</div></div><div class="row-actions"><span class="chip chip-exempt">🆓 معفي</span><button class="btn btn-soft btn-sm" type="button" data-exempt-toggle="'+s.id+'">إلغاء الإعفاء</button></div></div>';
+      return '<div class="srow srow-fee exempt"><div class="fee-main"><span class="fee-name">'+esc(s.name)+'</span><div class="fee-status st-warn">معفي • مش محسوب في الدخل</div><div class="fee-links"><button class="flink" type="button" data-exempt-toggle="'+s.id+'">إلغاء الإعفاء</button></div></div><span class="chip chip-exempt fee-side">🎗 معفي</span></div>';
     }
-    var paid=getPaid(s.id,F.month);var st=payStatus(paid,fee);
+    var paid=getPaid(s.id,F.month);
     var isFull=fee>0&&paid>=fee;var isPart=paid>0&&!isFull;
-    return '<div class="srow srow-fee"><div class="fee-id"><span class="nm">'+esc(s.name)+'</span><div class="meta">المصروف الشهري: '+fmt(fee)+' ج</div></div><div class="fee-actions"><span class="chip '+st.cls+'">'+st.label+'</span><button class="paybtn'+(isFull?" on":"")+'" type="button" data-pay-toggle="'+s.id+'" aria-pressed="'+(isFull?"true":"false")+'" aria-label="تسجيل دفع '+esc(s.name)+'"><span class="pbox">'+(isFull?"✓":"")+'</span>دفع'+(isPart?' <span class="pamt">مدفوع '+fmt(paid)+' ج</span>':"")+'</button><button class="btn btn-soft btn-sm" type="button" data-exempt-toggle="'+s.id+'">🆓 إعفاء</button></div></div>';
+    var statusTxt,statusCls;
+    if(isFull){statusTxt="دفع ✓";statusCls="st-ok"}
+    else if(isPart){statusTxt="دفع جزئي • مدفوع "+fmt(paid)+" ج • متبقي "+fmt(fee-paid)+" ج";statusCls="st-warn"}
+    else{statusTxt="لم يدفع • متبقي "+fmt(fee)+" ج";statusCls="st-bad"}
+    return '<div class="srow srow-fee"><div class="fee-main"><span class="fee-name">'+esc(s.name)+'</span><div class="fee-status '+statusCls+'">'+statusTxt+'</div><div class="fee-links"><button class="flink" type="button" data-amt-toggle="'+s.id+'">مبلغ تاني</button><span class="fsep">|</span><button class="flink" type="button" data-exempt-toggle="'+s.id+'">إعفاء</button></div><div class="fee-amt"><input class="payin" data-pay="'+s.id+'" type="text" inputmode="numeric" placeholder="المبلغ ج" value="'+(paid>0?fmt(paid):"")+'"></div></div><button class="paybtn'+(isFull?" on":"")+'" type="button" data-pay-toggle="'+s.id+'" aria-pressed="'+(isFull?"true":"false")+'" aria-label="تسجيل دفع '+esc(s.name)+'"><span class="pbox">'+(isFull?"✓":"")+'</span>دفع</button></div>';
   }).join(""):'<div class="empty">أضف طلاب للمجموعة من الرئيسية 🏠</div>';
 }
 /* ============ الأحداث ============ */
 /* ============ الشريط الجانبي (ديسكتوب ≥900px) ============ */
 function layoutDesktop(){
   var side=document.getElementById("sidebar");if(!side)return;
-  var mq=window.matchMedia("(min-width:900px)");
+  var mq=(typeof window.matchMedia==="function")?window.matchMedia("(min-width:900px)"):null;
   var map=[["themeBtn","sideThemeSlot"],["syncStatus","sideSyncSlot"],["installBtn","sideInstallSlot"]];
   map.forEach(function(pair){
     var el=document.getElementById(pair[0]),slot=document.getElementById(pair[1]);
     if(!el||!slot)return;
     if(!el._home)el._home={parent:el.parentNode,next:el.nextSibling};
-    if(mq.matches){if(el.parentNode!==slot)slot.appendChild(el)}
+    if(mq&&mq.matches){if(el.parentNode!==slot)slot.appendChild(el)}
     else if(el.parentNode!==el._home.parent)el._home.parent.insertBefore(el,el._home.next);
   });
   var brandImg=document.querySelector(".brand img"),sideLogo=document.getElementById("sideLogo");
@@ -1091,7 +1113,7 @@ try{var _sideMq=window.matchMedia("(min-width:900px)");if(_sideMq.addEventListen
 function bindEvents(){
   $$(".bottomnav button").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.nav)})});
   $$("#sidebar .side-item").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.nav)})});
-  layoutDesktop();
+  try{layoutDesktop()}catch(e){}
   /* المظهر */
   var themeBtn=$("#themeBtn");
   function applyTheme(t){document.documentElement.setAttribute("data-theme",t);themeBtn.textContent=t==="dark"?"☀️":"🌙";try{store.set("reda_theme_v2",t)}catch(e){}}
@@ -1305,6 +1327,8 @@ function bindEvents(){
       else{setPaid(sid,F.month,ffee);saveDB(true);renderFees();toast("تم تسجيل الدفع ✅ "+fmt(ffee)+" ج")}
       return;
     }
+    var at=e.target.closest("[data-amt-toggle]");
+    if(at){var box=at.closest(".srow-fee").querySelector(".fee-amt");if(box){box.classList.toggle("open");var inp=box.querySelector("input");if(inp&&box.classList.contains("open"))inp.focus()}return}
     var b=e.target.closest("[data-exempt-toggle]");if(!b)return;
     var s=studentById(b.dataset.exemptToggle);if(!s)return;
     s.exempt=!s.exempt;s.u=Date.now();saveDB(true);renderFees();
