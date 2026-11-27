@@ -113,7 +113,10 @@ textarea{min-height:90px;resize:vertical;font-size:12.5px;direction:ltr;text-ali
 .checkrow input[type="checkbox"]{width:22px;height:22px;accent-color:var(--primary);flex:none;cursor:pointer}
 .gcard{cursor:pointer;text-align:right;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;font-size:15px;color:var(--ink)}
 .gcard:active{border-color:var(--primary)}
-.gcard .nm{font-weight:800;font-size:16px}
+.gcard .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;font-size:clamp(14px,4.4vw,16px);line-height:1.35}
+.gcard-top{display:flex;gap:10px;align-items:center}
+.gcard-top .row-actions .btn{flex:none}
+.gsep{color:var(--muted);font-weight:700}
 .empty{border:1.5px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--muted);font-weight:700;font-size:14px;margin-bottom:10px;background:var(--card)}
 
 /* chips selector */
@@ -214,7 +217,7 @@ td.total{font-weight:900;color:var(--primary);font-size:15px}
 .att-pair{display:flex;gap:8px;flex:none;align-items:center}
 .row-actions{display:flex;gap:8px;flex:none;align-items:center}
 .row-chip{margin-top:4px}
-.gmeta{display:flex;gap:10px;align-items:center}
+.gmeta{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
 .gstat{white-space:nowrap}
 .srow-att{flex-wrap:nowrap}
 /* ===== صفوف الطلاب: الاسم سطر كامل فوق، والأزرار صف واحد تحته ===== */
@@ -322,7 +325,13 @@ td.total{font-weight:900;color:var(--primary);font-size:15px}
   .fee-actions .paybtn{font-size:13.5px;min-height:44px;padding:8px 10px}
   .fee-actions .paybtn .pbox{width:22px;height:22px}
   .fee-actions .btn-sm{font-size:12px;padding:6px 9px}
-  .gstat{font-size:11px}
+  .gstat{font-size:clamp(11px,3.4vw,13px)}
+  /* ===== بطاقات المجموعات: الاسم سطر كامل، الإحصائيات سطر واحد، الأزرار صف واحد تحته ===== */
+  .gcard-top{flex-wrap:wrap}
+  .gcard-top>div:first-child{flex:1 1 100%}
+  .gcard-top .row-actions{flex:1 1 100%}
+  .gcard-top .row-actions .btn{flex:1;min-height:44px}
+  #groupForm .btn{flex:1 1 100%}
   .attbtn{min-width:68px}
 }
 </style>
@@ -392,6 +401,7 @@ td.total{font-weight:900;color:var(--primary);font-size:15px}
     <div class="card">
       <h2 class="sec-title" style="font-size:17px">👥 المجموعات</h2>
       <div class="coral-rule"></div>
+      <div class="small muted" style="margin:0 0 10px;font-weight:600">اضغط على المجموعة لفتح كشف الشهر 🏆</div>
       <form id="groupForm">
         <div class="rowflex">
           <div><label class="fl" for="gName">اسم المجموعة</label><input type="text" id="gName" placeholder="مثال: السبت والثلاثاء" autocomplete="off" /></div>
@@ -850,7 +860,7 @@ function renderHome(){
   else gl.innerHTML=DB.groups.map(function(g){
     var n=groupStudents(g.id).length;
     if(ui.editGroupId===g.id)return '<div class="srow"><div style="flex:1;min-width:150px"><label class="fl">اسم المجموعة</label><input type="text" id="egName" value="'+esc(g.name)+'"></div><div style="flex:.5;min-width:100px"><label class="fl">المصروف (ج)</label><input type="text" inputmode="numeric" id="egFee" value="'+fmt(Number(g.monthlyFee)||0)+'"></div><div class="row-actions"><button class="btn btn-pri btn-sm" data-act="gsave" data-id="'+g.id+'">حفظ</button><button class="btn btn-soft btn-sm" data-act="gcancel">إلغاء</button></div></div>';
-    return '<div class="gcard" data-open-group="'+g.id+'"><div style="display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><span class="nm">'+esc(g.name)+'</span><div class="meta gmeta"><span class="gstat">🎓 '+n+' طالب</span><span class="gstat">💰 '+fmt(Number(g.monthlyFee)||0)+' ج/الشهر</span></div></div><div class="row-actions"><button class="btn btn-soft btn-sm" style="flex:none" data-act="gedit" data-id="'+g.id+'">✏️ تعديل</button><button class="btn btn-danger btn-sm" style="flex:none" data-act="gdel" data-id="'+g.id+'">'+confirmLabel("g:"+g.id,"🗑️ حذف")+'</button></div></div><div class="small muted" style="margin-top:6px;font-weight:600">اضغط على المجموعة لفتح كشف الشهر 🏆</div></div>';
+    return '<div class="gcard" data-open-group="'+g.id+'"><div class="gcard-top"><div style="flex:1;min-width:0"><span class="nm">'+esc(g.name)+'</span><div class="meta gmeta"><span class="gstat">🎓 '+n+' طالب</span><span class="gsep">•</span><span class="gstat">💰 '+fmt(Number(g.monthlyFee)||0)+' ج/الشهر</span></div></div><div class="row-actions"><button class="btn btn-soft btn-sm" data-act="gedit" data-id="'+g.id+'">✏️ تعديل</button><button class="btn btn-danger btn-sm" data-act="gdel" data-id="'+g.id+'">'+confirmLabel("g:"+g.id,"🗑️ حذف")+'</button></div></div></div>';
   }).join("");
   fillGroupSelect($("#sGroup"),$("#sGroup").value||(DB.groups[0]&&DB.groups[0].id));
   var sl=$("#studentList");
