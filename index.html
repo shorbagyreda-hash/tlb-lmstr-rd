@@ -262,6 +262,7 @@ td.total{font-weight:900;color:var(--primary);font-size:15px}
 .login-card input:disabled{opacity:.75}
 .login-error{display:block;background:var(--bad-soft);color:var(--bad);border-radius:12px;padding:10px 12px;font-weight:800;font-size:13.5px;margin:12px 0 0;text-align:center}
 .login-offline{display:block;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-weight:800;font-size:13.5px;margin:12px 0 0;text-align:center}
+.login-ok{display:block;background:#e8f5e9;color:#1b7a2e;border-radius:12px;padding:10px 12px;font-weight:800;font-size:13.5px;margin:12px 0 0;text-align:center}
 .login-card .btn{margin-top:14px}
 /* ===== Mobile polish + sidebar + splash (build sync-build-mobile) ===== */
 /* ---- Splash ---- */
@@ -359,6 +360,8 @@ td.total{font-weight:900;color:var(--primary);font-size:15px}
       <div id="loginError" class="login-error" style="display:none"></div>
       <div id="loginOffline" class="login-offline" style="display:none">لا يوجد اتصال بالإنترنت — تحقق من النت وحاول مرة أخرى.</div>
       <button class="btn btn-pri btn-block" id="loginBtn" type="submit">دخول</button>
+      <button class="btn btn-soft btn-block" id="loginForgot" type="button">نسيت كلمة السر؟</button>
+      <div id="loginResetOk" class="login-ok" style="display:none">اتبعَت لينك إعادة تعيين كلمة السر على إيميلك — افتح إيميلك ودوس عليه وعيّن باسورد جديد.</div>
       <button class="btn btn-soft btn-block" id="loginRetry" type="button" style="display:none">إعادة المحاولة</button>
     </form>
     <p id="loginLoading" class="small muted" style="text-align:center;margin:14px 0 0">جارٍ الاتصال…</p>
@@ -1707,11 +1710,12 @@ window.RedaSync = { push: function(){}, status: 'connecting' };
   }
 
   /* ---------- الدخول ---------- */
-  var overlay, loginForm, loginEmail, loginPass, loginBtn, loginErr, loginOff, loginRetry, loginLoading;
+  var overlay, loginForm, loginEmail, loginPass, loginBtn, loginErr, loginOff, loginRetry, loginLoading, loginForgot, loginResetOk;
   function els(){
     overlay = $('#loginOverlay'); loginForm = $('#loginForm'); loginEmail = $('#loginEmail');
     loginPass = $('#loginPass'); loginBtn = $('#loginBtn'); loginErr = $('#loginError');
     loginOff = $('#loginOffline'); loginRetry = $('#loginRetry'); loginLoading = $('#loginLoading');
+    loginForgot = $('#loginForgot'); loginResetOk = $('#loginResetOk');
   }
   function showErr(msg){ if(!loginErr) return; loginErr.textContent = msg; loginErr.style.display = ''; }
   function hideErr(){ if(loginErr){ loginErr.textContent = ''; loginErr.style.display = 'none'; } }
@@ -1720,6 +1724,7 @@ window.RedaSync = { push: function(){}, status: 'connecting' };
     if(loginRetry) loginRetry.style.display = '';
     if(loginLoading) loginLoading.style.display = 'none';
     if(loginBtn) loginBtn.disabled = true;
+    if(loginForgot) loginForgot.disabled = true;
   }
   function hideOfflineNote(){
     if(loginOff) loginOff.style.display = 'none';
@@ -1731,6 +1736,7 @@ window.RedaSync = { push: function(){}, status: 'connecting' };
       if(overlay) overlay.classList.remove('hidden');
       if(loginLoading) loginLoading.style.display = 'none';
       if(loginBtn) loginBtn.disabled = !(auth && sdkLoaded);
+      if(loginForgot) loginForgot.disabled = !(auth && sdkLoaded);
       setOffline();
     }catch(e){}
   }
@@ -1758,6 +1764,29 @@ window.RedaSync = { push: function(){}, status: 'connecting' };
       showErr(mapAuthError(e));
       if(loginBtn) loginBtn.disabled = false;
       if(loginLoading) loginLoading.style.display = 'none';
+    });
+  }
+  function mapResetError(e){
+    var c = (e && e.code) || '';
+    if(c === 'auth/network-request-failed') return 'لا يوجد اتصال بالإنترنت — تحقق من النت وحاول مرة أخرى';
+    if(c === 'auth/too-many-requests') return 'محاولات كثيرة — انتظر قليلًا ثم حاول لاحقًا';
+    if(c === 'auth/user-not-found' || c === 'auth/invalid-email') return 'الحساب غير موجود';
+    return 'تعذّر إرسال لينك إعادة التعيين — حاول مرة أخرى';
+  }
+  function doReset(){
+    if(!auth){ showOfflineNote(); return; }
+    hideErr();
+    if(loginResetOk) loginResetOk.style.display = 'none';
+    if(loginForgot) loginForgot.disabled = true;
+    if(loginLoading){ loginLoading.style.display = ''; loginLoading.textContent = 'جارٍ إرسال لينك إعادة التعيين…'; }
+    auth.sendPasswordResetEmail(AUTH_EMAIL).then(function(){
+      if(loginResetOk) loginResetOk.style.display = '';
+      if(loginLoading) loginLoading.style.display = 'none';
+      if(loginForgot) loginForgot.disabled = false;
+    }).catch(function(e){
+      showErr(mapResetError(e));
+      if(loginLoading) loginLoading.style.display = 'none';
+      if(loginForgot) loginForgot.disabled = false;
     });
   }
   function wireAuth(){
@@ -1805,6 +1834,7 @@ window.RedaSync = { push: function(){}, status: 'connecting' };
   try{ els(); }catch(e){}
   try{
     if(loginForm) loginForm.addEventListener('submit', function(e){ e.preventDefault(); doLogin(); });
+    if(loginForgot) loginForgot.addEventListener('click', function(){ doReset(); });
     if(loginRetry) loginRetry.addEventListener('click', function(){
       hideErr(); hideOfflineNote();
       if(loginLoading){ loginLoading.style.display = ''; loginLoading.textContent = 'جارٍ الاتصال…'; }

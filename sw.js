@@ -6,7 +6,7 @@
      توصل للمستخدم من غير ما يعلق على نسخة قديمة.
    - لو التثبيت تم دون اتصال وفشل تحميل الملفات، الـ worker القديم
      يفضل شغال بالكاش القديم بدل ما يتكسر التطبيق. */
-var CACHE = 'tlb-v6';
+var CACHE = 'tlb-v7';
 var APP_SHELL = ['./', 'index.html'];
 var FIREBASE_CDN = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
