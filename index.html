@@ -116,6 +116,14 @@ textarea{min-height:90px;resize:vertical;font-size:12.5px;direction:ltr;text-ali
 .gcard .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;font-size:clamp(14px,4.4vw,16px);line-height:1.35}
 .gcard-top{display:flex;gap:10px;align-items:center}
 .gcard-top .row-actions .btn{flex:none}
+.gcard.open{border-color:var(--primary)}
+.gchev{display:inline-block;transition:transform .2s;color:var(--muted);font-weight:900}
+.gcard.open .gchev{transform:rotate(180deg)}
+.gstudents{margin-top:12px;border-top:1.5px dashed var(--line);padding-top:12px;cursor:default}
+.gstudents .srow{background:var(--soft)}
+.gstudents .empty{margin-bottom:0}
+.greport{margin-bottom:10px}
+.greport .btn{width:100%}
 .gsep{color:var(--muted);font-weight:700}
 .empty{border:1.5px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--muted);font-weight:700;font-size:14px;margin-bottom:10px;background:var(--card)}
 
@@ -404,7 +412,7 @@ td.total{font-weight:900;color:var(--primary);font-size:15px}
     <div class="card">
       <h2 class="sec-title" style="font-size:17px">👥 المجموعات</h2>
       <div class="coral-rule"></div>
-      <div class="small muted" style="margin:0 0 10px;font-weight:600">اضغط على المجموعة لفتح كشف الشهر 🏆</div>
+      <div class="small muted" style="margin:0 0 10px;font-weight:600">اضغط على المجموعة عشان تشوف طلابها وتعدّل أو تحذف منهم 👇</div>
       <form id="groupForm">
         <div class="rowflex">
           <div><label class="fl" for="gName">اسم المجموعة</label><input type="text" id="gName" placeholder="مثال: السبت والثلاثاء" autocomplete="off" /></div>
@@ -429,7 +437,6 @@ td.total{font-weight:900;color:var(--primary);font-size:15px}
         <label class="checkrow"><input type="checkbox" id="sExempt" /> 🆓 معفي من المصاريف (لا يُحسب في المستحق للتحصيل)</label>
         <p class="small muted" style="margin:10px 0 0;font-weight:600">المجموعة المختارة بتفضل ثابتة للطالب اللي بعده، و Enter بيضيف على طول.</p>
       </form>
-      <div id="studentList" style="margin-top:14px"></div>
     </div>
 
     <div class="card">
@@ -827,7 +834,7 @@ var ui={view:"home",
   att:{date:todayStr(),groupId:""},
   report:{month:monthNow(),groupId:null,sorted:true},
   fees:{month:monthNow(),groupId:null},
-  confirmKey:null,editStudentId:null,editGroupId:null};
+  confirmKey:null,editStudentId:null,editGroupId:null,openGroupId:null};
 function armConfirm(key){if(ui.confirmKey===key){ui.confirmKey=null;return true}ui.confirmKey=key;setTimeout(function(){if(ui.confirmKey===key){ui.confirmKey=null;renderAll()}},3500);return false}
 function confirmLabel(key,normal){return ui.confirmKey===key?"تأكيد الحذف؟":normal}
 function fillGroupSelect(sel,selected,allLabel){
@@ -854,6 +861,13 @@ function renderAll(){
 }
 
 /* ============ الرئيسية ============ */
+function studentRowHtml(s){
+  if(ui.editStudentId===s.id){
+      var opts=DB.groups.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.groupId?" selected":"")+">"+esc(x.name)+"</option>"}).join("");
+      return '<div class="srow"><div style="flex:1;min-width:140px"><label class="fl">الاسم</label><input type="text" id="esName" value="'+esc(s.name)+'"></div><div style="flex:1;min-width:120px"><label class="fl">رقم ولي الأمر</label><input type="tel" id="esPhone" value="'+esc(s.parentPhone||"")+'" dir="ltr" style="text-align:right"></div><div style="flex:1;min-width:120px"><label class="fl">المجموعة</label><select id="esGroup">'+opts+'</select></div><div style="flex:1;min-width:110px"><label class="fl">النوع</label><select id="esGender"><option value="f"'+(s.gender==="f"?" selected":"")+'>👧 بنت</option><option value="m"'+(s.gender!=="f"?" selected":"")+'>👦 ولد</option></select></div><label class="checkrow" style="flex:1;min-width:170px"><input type="checkbox" id="esExempt"'+(s.exempt?" checked":"")+' /> 🆓 معفي من المصاريف</label><div class="row-actions"><button class="btn btn-pri btn-sm" data-act="ssave" data-id="'+s.id+'">حفظ</button><button class="btn btn-soft btn-sm" data-act="scancel">إلغاء</button></div></div>';
+  }
+  return '<div class="srow srow-col"><div class="row-name"><span class="nm">'+esc(s.name)+'</span>'+(s.exempt?'<div class="row-chip"><span class="chip chip-exempt">🆓 معفي من المصاريف</span></div>':"")+(s.parentPhone?'<div class="meta"><span dir="ltr">'+esc(s.parentPhone)+"</span></div>":"")+'</div><div class="row-actions"><button class="btn btn-soft btn-sm" data-act="sedit" data-id="'+s.id+'">✏️ تعديل</button><button class="btn btn-danger btn-sm" data-act="sdel" data-id="'+s.id+'">'+confirmLabel("s:"+s.id,"🗑️ حذف")+'</button></div></div>';
+}
 function renderHome(){
   $("#statStudents").textContent=DB.students.length;
   var gl=$("#groupList");
@@ -861,19 +875,17 @@ function renderHome(){
   else gl.innerHTML=DB.groups.map(function(g){
     var n=groupStudents(g.id).length;
     if(ui.editGroupId===g.id)return '<div class="srow"><div style="flex:1;min-width:150px"><label class="fl">اسم المجموعة</label><input type="text" id="egName" value="'+esc(g.name)+'"></div><div style="flex:.5;min-width:100px"><label class="fl">المصروف (ج)</label><input type="text" inputmode="numeric" id="egFee" value="'+fmt(Number(g.monthlyFee)||0)+'"></div><div class="row-actions"><button class="btn btn-pri btn-sm" data-act="gsave" data-id="'+g.id+'">حفظ</button><button class="btn btn-soft btn-sm" data-act="gcancel">إلغاء</button></div></div>';
-    return '<div class="gcard" data-open-group="'+g.id+'"><div class="gcard-top"><div style="flex:1;min-width:0"><span class="nm">'+esc(g.name)+'</span><div class="meta gmeta"><span class="gstat">🎓 '+n+' طالب</span><span class="gsep">•</span><span class="gstat">💰 '+fmt(Number(g.monthlyFee)||0)+' ج/الشهر</span></div></div><div class="row-actions"><button class="btn btn-soft btn-sm" data-act="gedit" data-id="'+g.id+'">✏️ تعديل</button><button class="btn btn-danger btn-sm" data-act="gdel" data-id="'+g.id+'">'+confirmLabel("g:"+g.id,"🗑️ حذف")+'</button></div></div></div>';
+    var open=ui.openGroupId===g.id;
+    var html='<div class="gcard'+(open?" open":"")+'" data-open-group="'+g.id+'"><div class="gcard-top"><div style="flex:1;min-width:0"><span class="nm">'+esc(g.name)+'</span><div class="meta gmeta"><span class="gstat">🎓 '+n+' طالب</span><span class="gsep">•</span><span class="gstat">💰 '+fmt(Number(g.monthlyFee)||0)+' ج/الشهر</span> <span class="gchev">▾</span></div></div><div class="row-actions"><button class="btn btn-soft btn-sm" data-act="gedit" data-id="'+g.id+'">✏️ تعديل</button><button class="btn btn-danger btn-sm" data-act="gdel" data-id="'+g.id+'">'+confirmLabel("g:"+g.id,"🗑️ حذف")+'</button></div></div>';
+    if(open){
+      var sts=sortStudents(groupStudents(g.id));
+      html+='<div class="gstudents"><div class="greport"><button class="btn btn-soft btn-sm" data-act="greport" data-id="'+g.id+'">📋 كشف المجموعة</button></div>';
+      html+=sts.length?sts.map(studentRowHtml).join(""):'<div class="empty">مفيش طلاب في المجموعة دي لسه</div>';
+      html+='</div>';
+    }
+    return html+'</div>';
   }).join("");
   fillGroupSelect($("#sGroup"),$("#sGroup").value||(DB.groups[0]&&DB.groups[0].id));
-  var sl=$("#studentList");
-  if(!DB.students.length){sl.innerHTML='<div class="empty">مفيش طلاب لسه — أضف طالب من الفورم اللي فوق 👆</div>'}
-  else sl.innerHTML=sortStudents(DB.students).map(function(s){
-    var g=groupById(s.groupId);
-    if(ui.editStudentId===s.id){
-      var opts=DB.groups.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.groupId?" selected":"")+">"+esc(x.name)+"</option>"}).join("");
-      return '<div class="srow"><div style="flex:1;min-width:140px"><label class="fl">الاسم</label><input type="text" id="esName" value="'+esc(s.name)+'"></div><div style="flex:1;min-width:120px"><label class="fl">رقم ولي الأمر</label><input type="tel" id="esPhone" value="'+esc(s.parentPhone||"")+'" dir="ltr" style="text-align:right"></div><div style="flex:1;min-width:120px"><label class="fl">المجموعة</label><select id="esGroup">'+opts+'</select></div><div style="flex:1;min-width:110px"><label class="fl">النوع</label><select id="esGender"><option value="f"'+(s.gender==="f"?" selected":"")+'>👧 بنت</option><option value="m"'+(s.gender!=="f"?" selected":"")+'>👦 ولد</option></select></div><label class="checkrow" style="flex:1;min-width:170px"><input type="checkbox" id="esExempt"'+(s.exempt?" checked":"")+' /> 🆓 معفي من المصاريف</label><div class="row-actions"><button class="btn btn-pri btn-sm" data-act="ssave" data-id="'+s.id+'">حفظ</button><button class="btn btn-soft btn-sm" data-act="scancel">إلغاء</button></div></div>';
-    }
-    return '<div class="srow srow-col"><div class="row-name"><span class="nm">'+esc(s.name)+'</span>'+(s.exempt?'<div class="row-chip"><span class="chip chip-exempt">🆓 معفي من المصاريف</span></div>':"")+'<div class="meta">'+(g?esc(g.name):"بدون مجموعة")+(s.parentPhone?' · <span dir="ltr">'+esc(s.parentPhone)+"</span>":"")+'</div></div><div class="row-actions"><button class="btn btn-soft btn-sm" data-act="sedit" data-id="'+s.id+'">✏️ تعديل</button><button class="btn btn-danger btn-sm" data-act="sdel" data-id="'+s.id+'">'+confirmLabel("s:"+s.id,"🗑️ حذف")+'</button></div></div>';
-  }).join("");
   var ls=$("#lastSave");if(ls)ls.textContent=DB.lastSave?new Date(DB.lastSave).toLocaleString("ar-EG"):"—";
   renderDailyOptions();
 }
@@ -1153,17 +1165,18 @@ function bindEvents(){
     var act=e.target.closest("[data-act]");
     if(act){
       e.stopPropagation();var id=act.dataset.id;
-      if(act.dataset.act==="gdel"){if(armConfirm("g:"+id)){deleteGroupCascade(id);saveDB();renderHome();toast("تم حذف المجموعة")}else renderHome()}
+      if(act.dataset.act==="gdel"){if(armConfirm("g:"+id)){deleteGroupCascade(id);if(ui.openGroupId===id)ui.openGroupId=null;saveDB();renderHome();toast("تم حذف المجموعة")}else renderHome()}
       else if(act.dataset.act==="gedit"){ui.editGroupId=id;renderHome()}
       else if(act.dataset.act==="gcancel"){ui.editGroupId=null;renderHome()}
       else if(act.dataset.act==="gsave"){var g=groupById(id);if(g){g.name=$("#egName").value.trim()||g.name;g.monthlyFee=intVal($("#egFee").value)||0;g.u=Date.now();ui.editGroupId=null;saveDB();renderHome();toast("تم تعديل المجموعة ✅")}}
+      else if(act.dataset.act==="greport"){ui.report.groupId=id;ui.report.month=monthNow();ui.report.sorted=true;show("report")}
       else if(act.dataset.act==="sdel"){if(armConfirm("s:"+id)){deleteStudentCascade(id);saveDB();renderHome();toast("تم حذف الطالب")}else renderHome()}
       else if(act.dataset.act==="sedit"){ui.editStudentId=id;renderHome()}
       else if(act.dataset.act==="scancel"){ui.editStudentId=null;renderHome()}
       else if(act.dataset.act==="ssave"){var s=studentById(id);if(s){s.name=$("#esName").value.trim()||s.name;s.parentPhone=normDigits($("#esPhone").value).replace(/[^0-9]/g,"");s.groupId=$("#esGroup").value;var gEl=$("#esGender");s.gender=gEl?gEl.value:(s.gender||genderFor(s.name));var exEl=$("#esExempt");s.exempt=exEl?exEl.checked:false;s.u=Date.now();ui.editStudentId=null;saveDB();renderHome();toast("تم التعديل ✅")}}
       return;
     }
-    if(open){ui.report.groupId=open.dataset.openGroup;ui.report.month=monthNow();ui.report.sorted=true;show("report")}
+    if(open&&!e.target.closest(".gstudents")){var gid=open.dataset.openGroup;ui.openGroupId=(ui.openGroupId===gid?null:gid);if(ui.openGroupId){var sg=$("#sGroup");if(sg)sg.value=ui.openGroupId}renderHome()}
   });
 
   /* النسخ الاحتياطي */
