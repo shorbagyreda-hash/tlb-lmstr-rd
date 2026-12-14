@@ -42,6 +42,12 @@ input:focus{outline:none;border-color:#2B7A93}
 .row .meta .warn{color:#b3261e}
 .row .written{display:none;margin-top:10px;border-top:1px dashed #E7DFD2;padding-top:10px;white-space:pre-wrap;font-size:15px}
 .row.open .written{display:block}
+.row .written .sec{font-weight:900;margin:8px 0 4px}
+.row .written .sec:first-child{margin-top:0}
+.row .dline{padding:2px 0}
+.row .dline.ok{color:#1e7d32}
+.row .dline.bad{color:#b3261e}
+.row .dline.skip{color:#7A8A92}
 .empty{text-align:center;color:#7A8A92;font-weight:800;padding:28px 10px}
 </style>
 </head>
@@ -162,7 +168,7 @@ function loadResults(){
       return {
         name: fieldVal(f.name), phone: fieldVal(f.phone), quiz: fieldVal(f.quiz),
         mcqRight: fieldVal(f.mcqRight), mcqTotal: fieldVal(f.mcqTotal),
-        written: fieldVal(f.written), exits: fieldVal(f.exits),
+        written: fieldVal(f.written), detail: fieldVal(f.detail), exits: fieldVal(f.exits),
         minutes: fieldVal(f.minutes), ts: fieldVal(f.ts)
       };
     });
@@ -193,6 +199,15 @@ function fmtDate(ts){
   return d.toLocaleString('ar-EG', {day:'numeric', month:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
 }
 
+function detailHtml(r){
+  if(!r.detail) return '<div class="sec">تفاصيل الاختياري:</div><div class="dline skip">مفيش تفاصيل للأسئلة في النتيجة دي</div>';
+  var lines = String(r.detail).split('\n').filter(function(l){ return l.trim() !== ''; });
+  return '<div class="sec">تفاصيل الاختياري:</div>' + lines.map(function(l){
+    var cls = l.indexOf('✅') !== -1 ? 'ok' : (l.indexOf('❌') !== -1 ? 'bad' : 'skip');
+    return '<div class="dline ' + cls + '">' + esc(l) + '</div>';
+  }).join('');
+}
+
 function renderRows(){
   var rows = filteredRows();
   $('countTxt').textContent = 'عدد النتائج: ' + rows.length;
@@ -207,7 +222,7 @@ function renderRows(){
       + '<span class="score">' + esc(r.mcqRight) + ' من ' + esc(r.mcqTotal) + '</span></div>'
       + '<div class="meta">' + esc(r.quiz) + ' — <span dir="ltr">' + esc(r.phone) + '</span></div>'
       + '<div class="meta">' + esc(fmtDate(r.ts)) + ' — الوقت: ' + esc(r.minutes) + ' دقيقة — <span' + exitsWarn + '>مرات الخروج: ' + esc(r.exits) + '</span></div>'
-      + '<div class="written">' + esc(r.written || '— مفيش إجابات مقالية —') + '</div>'
+      + '<div class="written">' + detailHtml(r) + '<div class="sec">الإجابات المقالية:</div>' + esc(r.written || '— مفيش إجابات مقالية —') + '</div>'
       + '</div>';
   }).join('');
   document.querySelectorAll('.row').forEach(function(el){
@@ -217,11 +232,11 @@ function renderRows(){
 
 $('csvBtn').addEventListener('click', function(){
   var rows = filteredRows();
-  var head = ['الاسم','رقم التليفون','الكويز','درجة الاختياري','من','مرات الخروج','الوقت بالدقايق','التاريخ','الإجابات المقالية'];
+  var head = ['الاسم','رقم التليفون','الكويز','درجة الاختياري','من','مرات الخروج','الوقت بالدقايق','التاريخ','الإجابات المقالية','تفاصيل الاختياري'];
   function cell(v){ return '"' + String(v==null?'':v).replace(/"/g,'""') + '"'; }
   var lines = [head.map(cell).join(',')];
   rows.forEach(function(r){
-    lines.push([r.name, r.phone, r.quiz, r.mcqRight, r.mcqTotal, r.exits, r.minutes, fmtDate(r.ts), r.written].map(cell).join(','));
+    lines.push([r.name, r.phone, r.quiz, r.mcqRight, r.mcqTotal, r.exits, r.minutes, fmtDate(r.ts), r.written, r.detail].map(cell).join(','));
   });
   var blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
   var a = document.createElement('a');

@@ -305,6 +305,16 @@ function sendResultToFirestore(mcqRight, mcqTotal, written){
   if(resultSent) return;
   resultSent = true;
   var writtenTxt = written.map(function(w){ return 'سؤال ' + w.n + ': ' + w.q + '\nإجابتي: ' + (w.a || '— من غير إجابة —'); }).join('\n\n');
+  function plainOpt(s){ return String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
+  var detailLines = [];
+  QUESTIONS.forEach(function(q, i){
+    if(q.t !== 'mcq') return;
+    var correct = plainOpt(q.opts[q.ans]);
+    if(answers[i] === null || answers[i] === undefined || answers[i] === '') detailLines.push('س' + (i + 1) + ' ⚪ ما جاوبش — الصح: ' + correct);
+    else if(answers[i] === q.ans) detailLines.push('س' + (i + 1) + ' ✅ اختار: ' + plainOpt(q.opts[answers[i]]));
+    else detailLines.push('س' + (i + 1) + ' ❌ اختار: ' + plainOpt(q.opts[answers[i]]) + ' — الصح: ' + correct);
+  });
+  var detailTxt = detailLines.join('\n');
   var payload = {fields:{
     name:{stringValue: student.name},
     phone:{stringValue: student.phone},
@@ -312,6 +322,7 @@ function sendResultToFirestore(mcqRight, mcqTotal, written){
     mcqRight:{integerValue: String(mcqRight)},
     mcqTotal:{integerValue: String(mcqTotal)},
     written:{stringValue: writtenTxt},
+    detail:{stringValue: detailTxt},
     exits:{integerValue: String(exitCount)},
     minutes:{integerValue: String(timeTakenMin())},
     ts:{timestampValue: new Date().toISOString()}
