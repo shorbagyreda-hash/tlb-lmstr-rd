@@ -299,6 +299,33 @@ $('startBtn').addEventListener('click', function(){
   window.scrollTo(0,0);
 });
 $('submitBtn').addEventListener('click', function(){ submitExam(false); });
+
+var resultSent = false;
+function sendResultToFirestore(mcqRight, mcqTotal, written){
+  if(resultSent) return;
+  resultSent = true;
+  var writtenTxt = written.map(function(w){ return 'سؤال ' + w.n + ': ' + w.q + '\nإجابتي: ' + (w.a || '— من غير إجابة —'); }).join('\n\n');
+  var payload = {fields:{
+    name:{stringValue: student.name},
+    phone:{stringValue: student.phone},
+    quiz:{stringValue: 'كويز التكاثر'},
+    mcqRight:{integerValue: String(mcqRight)},
+    mcqTotal:{integerValue: String(mcqTotal)},
+    written:{stringValue: writtenTxt},
+    exits:{integerValue: String(exitCount)},
+    minutes:{integerValue: String(timeTakenMin())},
+    ts:{timestampValue: new Date().toISOString()}
+  }};
+  var url = 'https://firestore.googleapis.com/v1/projects/tlb-lmstr-rd/databases/(default)/documents/quizResults?key=AIzaSyCKEjcJpnomTVgnu8H0Ou5rSkEYJRT-BVw';
+  function attempt(retriesLeft){
+    try{
+      fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
+        .then(function(r){ if(!r.ok && retriesLeft > 0) setTimeout(function(){ attempt(retriesLeft - 1); }, 3000); })
+        .catch(function(){ if(retriesLeft > 0) setTimeout(function(){ attempt(retriesLeft - 1); }, 3000); });
+    }catch(e){ if(retriesLeft > 0) setTimeout(function(){ attempt(retriesLeft - 1); }, 3000); }
+  }
+  attempt(1);
+}
 function showResult(){
   var mcqTotal = 0, mcqRight = 0, written = [];
   QUESTIONS.forEach(function(q, i){
@@ -326,6 +353,7 @@ function showResult(){
     msg += '\n\nسؤال ' + w.n + ': ' + w.q + '\nإجابتي: ' + (w.a || '— من غير إجابة —');
   });
   $('waBtn').href = 'https://wa.me/201097218458?text=' + encodeURIComponent(msg);
+  sendResultToFirestore(mcqRight, mcqTotal, written);
   $('examScreen').classList.add('hidden');
   $('progressBar').style.display = 'none';
   $('resultScreen').classList.remove('hidden');
@@ -333,6 +361,7 @@ function showResult(){
 }
 $('resetBtn').addEventListener('click', function(){
   submitted = false;
+  resultSent = false;
   examActive = false;
   stopTimer();
   $('warnOverlay').classList.add('hidden');

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نتائج الكويزات — الشوربجي في الأحياء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#FAF7F1;color:#1F2E35;line-height:1.7}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 48px}
+header{background:linear-gradient(135deg,#2B7A93,#1d5a6e);color:#fff;border-radius:18px;padding:22px 18px;text-align:center;box-shadow:0 10px 30px rgba(90,70,40,.12)}
+header .brand{font-size:26px;font-weight:900}
+header .sub{font-size:15px;opacity:.92;font-weight:700}
+header .quiz{margin-top:10px;display:inline-block;background:#C9A24B;color:#fff;font-weight:900;font-size:19px;padding:4px 22px;border-radius:999px}
+.card{background:#fff;border:1px solid #E9E2D6;border-radius:16px;padding:18px;margin-top:16px;box-shadow:0 10px 30px rgba(90,70,40,.08)}
+label.fl{display:block;font-weight:800;margin:12px 0 6px}
+label.fl:first-child{margin-top:0}
+input[type=text],input[type=email],input[type=password],input[type=search]{width:100%;font:inherit;font-size:17px;padding:11px 13px;border:2px solid #E7DFD2;border-radius:12px;background:#fff;color:#1F2E35}
+input:focus{outline:none;border-color:#2B7A93}
+.err{color:#b3261e;font-weight:800;margin-top:8px;display:none}
+.btn{display:block;width:100%;font:inherit;font-weight:900;font-size:19px;border:none;border-radius:14px;padding:14px;cursor:pointer;margin-top:18px}
+.btn-pri{background:#2B7A93;color:#fff}
+.btn-pri:active{background:#1d5a6e}
+.btn-gold{background:#C9A24B;color:#fff}
+.btn-ghost{background:#F1ECE3;color:#1F2E35}
+.btn[disabled]{opacity:.55}
+.note{color:#7A8A92;font-weight:700;font-size:14px;margin-top:10px;text-align:center}
+.hidden{display:none!important}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.fbtn{font:inherit;font-weight:800;font-size:15px;border:2px solid #E7DFD2;background:#fff;color:#1F2E35;border-radius:999px;padding:7px 16px;cursor:pointer}
+.fbtn.on{background:#2B7A93;border-color:#2B7A93;color:#fff}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions .btn{margin-top:0;font-size:16px;padding:11px}
+#countTxt{font-weight:900;margin-top:14px}
+.row{background:#fff;border:1px solid #E9E2D6;border-radius:14px;padding:13px 15px;margin-top:10px;cursor:pointer;box-shadow:0 6px 18px rgba(90,70,40,.06)}
+.row .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row .nm{font-weight:900;font-size:18px}
+.row .score{background:#F1ECE3;border-radius:999px;padding:2px 14px;font-weight:900;white-space:nowrap}
+.row .meta{color:#7A8A92;font-weight:700;font-size:14px;margin-top:2px}
+.row .meta .warn{color:#b3261e}
+.row .written{display:none;margin-top:10px;border-top:1px dashed #E7DFD2;padding-top:10px;white-space:pre-wrap;font-size:15px}
+.row.open .written{display:block}
+.empty{text-align:center;color:#7A8A92;font-weight:800;padding:28px 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">الشوربجي في الأحياء</div>
+  <div class="sub">مستر رضا ممدوح الشوربجي — الصف الثالث الثانوي</div>
+  <div class="quiz">نتائج الكويزات</div>
+</header>
+
+<section id="loginScreen" class="card">
+  <label class="fl" for="emailIn">الإيميل</label>
+  <input type="email" id="emailIn" value="shorbagyreda@gmail.com" autocomplete="username" dir="ltr" style="text-align:right">
+  <label class="fl" for="passIn">كلمة السر</label>
+  <input type="password" id="passIn" placeholder="كلمة سر حسابك" autocomplete="current-password">
+  <div class="err" id="loginErr"></div>
+  <button class="btn btn-pri" id="loginBtn" type="button">دخول</button>
+  <div class="note">الصفحة دي ليك انت بس يا مستر رضا — بنفس حساب تطبيق الطلاب.</div>
+</section>
+
+<section id="listScreen" class="hidden">
+  <div class="toolbar" id="filters">
+    <button type="button" class="fbtn on" data-f="الكل">الكل</button>
+    <button type="button" class="fbtn" data-f="كويز التكاثر">كويز التكاثر</button>
+    <button type="button" class="fbtn" data-f="كويز الاقتران">كويز الاقتران</button>
+    <button type="button" class="fbtn" data-f="كويز النباتات الزهرية">كويز النباتات الزهرية</button>
+  </div>
+  <div style="margin-top:12px">
+    <input type="search" id="searchIn" placeholder="دوّر باسم الطالب أو رقم التليفون...">
+  </div>
+  <div class="actions">
+    <button class="btn btn-gold" id="csvBtn" type="button">تنزيل كشف Excel</button>
+    <button class="btn btn-ghost" id="refreshBtn" type="button">تحديث</button>
+    <button class="btn btn-ghost" id="logoutBtn" type="button">خروج</button>
+  </div>
+  <div id="countTxt"></div>
+  <div class="err" id="listErr"></div>
+  <div id="rows"></div>
+</section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+var firebaseConfig = { apiKey: "AIzaSyCKEjcJpnomTVgnu8H0Ou5rSkEYJRT-BVw", authDomain: "tlb-lmstr-rd.firebaseapp.com", projectId: "tlb-lmstr-rd", storageBucket: "tlb-lmstr-rd.firebasestorage.app", messagingSenderId: "250202096389", appId: "1:250202096389:web:67a830694da343f9feed6c" };
+firebase.initializeApp(firebaseConfig);
+var auth = firebase.auth();
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+var allRows = [], curFilter = 'الكل';
+
+function showLogin(msg){
+  $('listScreen').classList.add('hidden');
+  $('loginScreen').classList.remove('hidden');
+  if(msg){ $('loginErr').textContent = msg; $('loginErr').style.display = 'block'; }
+}
+function showList(){
+  $('loginScreen').classList.add('hidden');
+  $('listScreen').classList.remove('hidden');
+}
+
+auth.onAuthStateChanged(function(user){
+  if(user){ showList(); loadResults(); }
+  else showLogin();
+});
+
+$('loginBtn').addEventListener('click', function(){
+  var email = $('emailIn').value.trim(), pass = $('passIn').value;
+  if(!email || !pass){ $('loginErr').textContent = 'اكتب الإيميل وكلمة السر.'; $('loginErr').style.display = 'block'; return; }
+  $('loginBtn').disabled = true;
+  $('loginErr').style.display = 'none';
+  auth.signInWithEmailAndPassword(email, pass).catch(function(){
+    $('loginErr').textContent = 'الدخول ما نفعش — اتأكد من كلمة السر وحاول تاني.';
+    $('loginErr').style.display = 'block';
+  }).finally(function(){ $('loginBtn').disabled = false; });
+});
+$('passIn').addEventListener('keydown', function(e){ if(e.key === 'Enter') $('loginBtn').click(); });
+$('logoutBtn').addEventListener('click', function(){ auth.signOut(); });
+$('refreshBtn').addEventListener('click', loadResults);
+
+document.querySelectorAll('.fbtn').forEach(function(b){
+  b.addEventListener('click', function(){
+    curFilter = b.dataset.f;
+    document.querySelectorAll('.fbtn').forEach(function(x){ x.classList.toggle('on', x === b); });
+    renderRows();
+  });
+});
+$('searchIn').addEventListener('input', renderRows);
+
+function fieldVal(f){
+  if(!f) return '';
+  if(f.stringValue !== undefined) return f.stringValue;
+  if(f.integerValue !== undefined) return parseInt(f.integerValue, 10);
+  if(f.doubleValue !== undefined) return f.doubleValue;
+  if(f.timestampValue !== undefined) return f.timestampValue;
+  return '';
+}
+
+function loadResults(){
+  var user = auth.currentUser;
+  if(!user){ showLogin(); return; }
+  $('countTxt').textContent = 'جارٍ تحميل النتائج...';
+  $('listErr').style.display = 'none';
+  user.getIdToken().then(function(token){
+    var url = 'https://firestore.googleapis.com/v1/projects/tlb-lmstr-rd/databases/(default)/documents/quizResults?pageSize=300&orderBy=ts%20desc';
+    return fetch(url, {headers:{'Authorization':'Bearer ' + token}});
+  }).then(function(r){
+    if(r.status === 401 || r.status === 403) throw {auth:true};
+    if(!r.ok) throw {auth:false};
+    return r.json();
+  }).then(function(data){
+    allRows = (data.documents || []).map(function(d){
+      var f = d.fields || {};
+      return {
+        name: fieldVal(f.name), phone: fieldVal(f.phone), quiz: fieldVal(f.quiz),
+        mcqRight: fieldVal(f.mcqRight), mcqTotal: fieldVal(f.mcqTotal),
+        written: fieldVal(f.written), exits: fieldVal(f.exits),
+        minutes: fieldVal(f.minutes), ts: fieldVal(f.ts)
+      };
+    });
+    renderRows();
+  }).catch(function(e){
+    if(e && e.auth){ auth.signOut(); showLogin('انتهت الجلسة — سجّل دخول تاني.'); }
+    else {
+      $('countTxt').textContent = '';
+      $('listErr').textContent = 'ما قدرناش نجيب النتائج — اتأكد من النت ودوس تحديث.';
+      $('listErr').style.display = 'block';
+    }
+  });
+}
+
+function filteredRows(){
+  var q = $('searchIn').value.trim();
+  return allRows.filter(function(r){
+    if(curFilter !== 'الكل' && r.quiz !== curFilter) return false;
+    if(q && String(r.name).indexOf(q) === -1 && String(r.phone).indexOf(q) === -1) return false;
+    return true;
+  });
+}
+
+function fmtDate(ts){
+  if(!ts) return '';
+  var d = new Date(ts);
+  if(isNaN(d)) return '';
+  return d.toLocaleString('ar-EG', {day:'numeric', month:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
+}
+
+function renderRows(){
+  var rows = filteredRows();
+  $('countTxt').textContent = 'عدد النتائج: ' + rows.length;
+  if(!rows.length){
+    $('rows').innerHTML = '<div class="empty">مفيش نتائج لسه في الاختيار ده.</div>';
+    return;
+  }
+  $('rows').innerHTML = rows.map(function(r, i){
+    var exitsWarn = (+r.exits > 0) ? ' class="warn"' : '';
+    return '<div class="row" data-i="' + i + '">'
+      + '<div class="top"><span class="nm">' + esc(r.name) + '</span>'
+      + '<span class="score">' + esc(r.mcqRight) + ' من ' + esc(r.mcqTotal) + '</span></div>'
+      + '<div class="meta">' + esc(r.quiz) + ' — <span dir="ltr">' + esc(r.phone) + '</span></div>'
+      + '<div class="meta">' + esc(fmtDate(r.ts)) + ' — الوقت: ' + esc(r.minutes) + ' دقيقة — <span' + exitsWarn + '>مرات الخروج: ' + esc(r.exits) + '</span></div>'
+      + '<div class="written">' + esc(r.written || '— مفيش إجابات مقالية —') + '</div>'
+      + '</div>';
+  }).join('');
+  document.querySelectorAll('.row').forEach(function(el){
+    el.addEventListener('click', function(){ el.classList.toggle('open'); });
+  });
+}
+
+$('csvBtn').addEventListener('click', function(){
+  var rows = filteredRows();
+  var head = ['الاسم','رقم التليفون','الكويز','درجة الاختياري','من','مرات الخروج','الوقت بالدقايق','التاريخ','الإجابات المقالية'];
+  function cell(v){ return '"' + String(v==null?'':v).replace(/"/g,'""') + '"'; }
+  var lines = [head.map(cell).join(',')];
+  rows.forEach(function(r){
+    lines.push([r.name, r.phone, r.quiz, r.mcqRight, r.mcqTotal, r.exits, r.minutes, fmtDate(r.ts), r.written].map(cell).join(','));
+  });
+  var blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'نتائج-الكويزات.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+});
+</script>
+</body>
+</html>
