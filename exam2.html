@@ -52,6 +52,23 @@ th{background:#dcebf1}
 .wans:last-child{border-bottom:none}
 .wans .wq{font-weight:800}
 .wans .wa{background:#FAF7F1;border:1px solid #E9E2D6;border-radius:10px;padding:8px 12px;margin-top:6px;white-space:pre-wrap}
+
+#examScreen{user-select:none;-webkit-user-select:none}
+#examScreen textarea,#examScreen input{user-select:text;-webkit-user-select:text}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#timer{font-weight:900;font-size:17px;background:#fff;border:2px solid #E7DFD2;border-radius:999px;padding:2px 14px;direction:ltr}
+#timer.warn{color:#b3261e;border-color:#b3261e;background:#fdecea}
+#dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.dot{width:29px;height:29px;border-radius:50%;border:2px solid #E7DFD2;background:#fff;font:inherit;font-weight:900;font-size:13px;color:#7A8A92;cursor:pointer;padding:0}
+.dot.done{background:#e3f0f4;border-color:#2B7A93;color:#2B7A93}
+.dot.cur{background:#C9A24B;border-color:#C9A24B;color:#fff}
+.navrow{display:flex;gap:10px;margin-top:16px}
+.navrow .btn{margin-top:0}
+.btn[disabled]{opacity:.45}
+#warnOverlay{position:fixed;inset:0;background:rgba(31,46,53,.72);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+.warnBox{background:#fff;border-radius:18px;padding:26px 20px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.warnIcon{font-size:44px;line-height:1.2}
+.warnTxt{font-weight:900;font-size:18px;margin-top:8px}
 .hidden{display:none!important}
 </style>
 </head>
@@ -71,23 +88,37 @@ th{background:#dcebf1}
   <input type="tel" id="studentPhone" placeholder="مثال: 01012345678" autocomplete="tel" dir="ltr" style="text-align:right">
   <div class="err" id="phoneErr">اكتب رقم تليفونك صح عشان تبدأ الكويز.</div>
   <button class="btn btn-pri" id="startBtn" type="button">ابدأ الكويز</button>
-  <div class="note">الكويز 20 سؤال: 16 اختيار من متعدد و4 أسئلة مقالية.</div>
+  <div class="note">الكويز 20 سؤال: 16 اختيار من متعدد و4 أسئلة مقالية.<br>⏱️ الوقت 25 دقيقة — الأسئلة والاختيارات مترتبة عشوائيًا لكل طالب، والخروج من الصفحة بيتسجل وبيوصل لمستر رضا.</div>
 </section>
 
 <div id="progressBar">
-  <div id="progressTxt">أجبت عن 0 من 20</div>
+  <div class="prow"><div id="progressTxt">سؤال 1 من 20 — أجبت عن 0 من 20</div><div id="timer">⏱️ 25:00</div></div>
   <div class="track"><div id="progressFill"></div></div>
+  <div id="dots"></div>
 </div>
 
 <section id="examScreen" class="hidden">
   <div id="questions"></div>
+  <div class="navrow">
+    <button class="btn btn-ghost" id="prevBtn" type="button">السابق</button>
+    <button class="btn btn-pri" id="nextBtn" type="button">التالي</button>
+  </div>
   <button class="btn btn-pri" id="submitBtn" type="button">تسليم الكويز</button>
 </section>
+
+<div id="warnOverlay" class="hidden">
+  <div class="warnBox">
+    <div class="warnIcon">⚠️</div>
+    <div class="warnTxt" id="warnTxt"></div>
+    <button class="btn btn-pri" id="warnOk" type="button">كمّل الامتحان</button>
+  </div>
+</div>
 
 <section id="resultScreen" class="card hidden">
   <div class="scoreSub" id="resWho"></div>
   <div class="scoreBig" id="resScore"></div>
   <div class="scoreSub" id="resPct"></div>
+  <div class="scoreSub" id="resMeta"></div>
   <div id="resWritten" style="margin-top:14px"></div>
   <a class="btn btn-wa" id="waBtn" href="#" target="_blank" rel="noopener">ابعت نتيجتك لمستر رضا على واتساب</a>
   <button class="btn btn-ghost" id="resetBtn" type="button">امتحان جديد</button>
@@ -110,29 +141,56 @@ function tableHtml(){
     + '<tr><td>الحوت الأزرق</td><td>1 حوت</td></tr>'
     + '<tr><td>السمكة</td><td>100 – 1000 سمكة</td></tr></table>';
 }
-function renderQuestions(){
-  var html = '';
-  QUESTIONS.forEach(function(q, i){
-    html += '<div class="qcard" id="qcard'+i+'"><div class="qhead"><div class="qnum">'+(i+1)+'</div><div class="qtext">'+esc(q.q)+'</div></div>';
-    if(q.img) html += '<img class="qimg" src="'+q.img+'" alt="صورة السؤال '+(i+1)+'">';
-    if(q.table) html += tableHtml();
-    if(q.t === 'mcq'){
-      html += '<div class="opts">';
-      q.opts.forEach(function(o, j){
-        html += '<button type="button" class="opt" data-q="'+i+'" data-o="'+j+'"><span class="ltr">'+LETTERS[j]+'</span><span>'+esc(o)+'</span></button>';
-      });
-      html += '</div>';
-    } else {
-      html += '<textarea data-w="'+i+'" placeholder="اكتب إجابتك هنا..."></textarea>';
-    }
-    html += '</div>';
+var order = [], optOrder = [], cur = 0, exitCount = 0;
+var examActive = false, pendingWarning = false;
+var EXAM_SECONDS = 25 * 60, timeLeft = EXAM_SECONDS;
+var startStamp = 0, endStamp = 0, timerId = null, elapsedSec = 0;
+function shuffle(a){
+  for(var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function prepareAttempt(){
+  order = shuffle(QUESTIONS.map(function(_, i){ return i; }));
+  optOrder = QUESTIONS.map(function(q){
+    return q.t === 'mcq' ? shuffle(q.opts.map(function(_, j){ return j; })) : [];
   });
+  cur = 0; exitCount = 0; pendingWarning = false;
+  timeLeft = EXAM_SECONDS; elapsedSec = 0;
+}
+function renderDots(){
+  var h = '';
+  order.forEach(function(qi, pos){
+    var cls = 'dot' + (pos === cur ? ' cur' : '') + ((answers[qi] !== null && answers[qi] !== '') ? ' done' : '');
+    h += '<button type="button" class="' + cls + '" data-pos="' + pos + '" aria-label="سؤال ' + (pos + 1) + '">' + (pos + 1) + '</button>';
+  });
+  $('dots').innerHTML = h;
+  document.querySelectorAll('.dot').forEach(function(d){
+    d.addEventListener('click', function(){ cur = +d.dataset.pos; renderCurrent(); });
+  });
+}
+function renderCurrent(){
+  var qi = order[cur], q = QUESTIONS[qi];
+  var html = '<div class="qcard" id="qcard' + qi + '"><div class="qhead"><div class="qnum">' + (cur + 1) + '</div><div class="qtext">' + esc(q.q) + '</div></div>';
+  if(q.img) html += '<img class="qimg" src="' + q.img + '" alt="صورة السؤال ' + (cur + 1) + '">';
+  if(q.table && typeof tableHtml === 'function') html += tableHtml();
+  if(q.t === 'mcq'){
+    html += '<div class="opts">';
+    optOrder[qi].forEach(function(oi, pos){
+      html += '<button type="button" class="opt' + (answers[qi] === oi ? ' sel' : '') + '" data-q="' + qi + '" data-o="' + oi + '"><span class="ltr">' + LETTERS[pos] + '</span><span>' + esc(q.opts[oi]) + '</span></button>';
+    });
+    html += '</div>';
+  } else {
+    html += '<textarea data-w="' + qi + '" placeholder="اكتب إجابتك هنا...">' + esc(answers[qi] || '') + '</textarea>';
+  }
+  html += '</div>';
   $('questions').innerHTML = html;
   document.querySelectorAll('.opt').forEach(function(b){
     b.addEventListener('click', function(){
-      var qi = +b.dataset.q, oi = +b.dataset.o;
-      answers[qi] = oi;
-      document.querySelectorAll('.opt[data-q="'+qi+'"]').forEach(function(x){x.classList.toggle('sel', +x.dataset.o === oi)});
+      answers[+b.dataset.q] = +b.dataset.o;
+      document.querySelectorAll('.opt').forEach(function(x){ x.classList.toggle('sel', x === b); });
       updateProgress();
     });
   });
@@ -142,15 +200,82 @@ function renderQuestions(){
       updateProgress();
     });
   });
+  $('prevBtn').disabled = cur <= 0;
+  $('nextBtn').disabled = cur >= QUESTIONS.length - 1;
+  updateProgress();
+  window.scrollTo(0, 0);
 }
 function answeredCount(){
-  return answers.filter(function(a){return a !== null && a !== ''}).length;
+  return answers.filter(function(a){ return a !== null && a !== ''; }).length;
 }
 function updateProgress(){
   var n = answeredCount();
-  $('progressTxt').textContent = 'أجبت عن ' + n + ' من ' + QUESTIONS.length;
+  $('progressTxt').textContent = 'سؤال ' + (cur + 1) + ' من ' + QUESTIONS.length + ' — أجبت عن ' + n + ' من ' + QUESTIONS.length;
   $('progressFill').style.width = (n / QUESTIONS.length * 100) + '%';
+  renderDots();
 }
+function fmtTime(s){
+  s = Math.max(0, s);
+  var m = Math.floor(s / 60), ss = s % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+}
+function drawTimer(){
+  var el = $('timer');
+  el.textContent = '⏱️ ' + fmtTime(timeLeft);
+  el.classList.toggle('warn', timeLeft < 300);
+}
+function stopTimer(){
+  if(timerId){ clearInterval(timerId); timerId = null; }
+}
+function startTimer(){
+  stopTimer();
+  startStamp = Date.now();
+  endStamp = startStamp + EXAM_SECONDS * 1000;
+  timeLeft = EXAM_SECONDS;
+  drawTimer();
+  timerId = setInterval(function(){
+    timeLeft = Math.ceil((endStamp - Date.now()) / 1000);
+    if(timeLeft <= 0){ timeLeft = 0; drawTimer(); submitExam(true); return; }
+    drawTimer();
+  }, 250);
+}
+function timeTakenMin(){
+  return Math.max(1, Math.ceil(elapsedSec / 60));
+}
+function submitExam(auto){
+  if(submitted || !examActive) return;
+  var missing = QUESTIONS.length - answeredCount();
+  if(!auto && missing > 0 && !confirm('لسه فيه ' + missing + ' سؤال من غير إجابة. متأكد إنك عاوز تسلّم؟')) return;
+  submitted = true;
+  examActive = false;
+  stopTimer();
+  elapsedSec = Math.min(EXAM_SECONDS, Math.round((Date.now() - startStamp) / 1000));
+  $('submitBtn').disabled = true;
+  $('warnOverlay').classList.add('hidden');
+  showResult();
+}
+$('prevBtn').addEventListener('click', function(){ if(cur > 0){ cur--; renderCurrent(); } });
+$('nextBtn').addEventListener('click', function(){ if(cur < QUESTIONS.length - 1){ cur++; renderCurrent(); } });
+$('warnOk').addEventListener('click', function(){ $('warnOverlay').classList.add('hidden'); });
+document.addEventListener('visibilitychange', function(){
+  if(!examActive) return;
+  if(document.hidden){
+    exitCount++;
+    pendingWarning = true;
+  } else if(pendingWarning){
+    pendingWarning = false;
+    $('warnTxt').textContent = 'خرجت من صفحة الامتحان (' + exitCount + ' مرة) — الخروج بيتسجل وبيوصل لمستر رضا، والمؤقّت شغال.';
+    $('warnOverlay').classList.remove('hidden');
+  }
+});
+['copy', 'cut', 'contextmenu', 'selectstart'].forEach(function(ev){
+  document.addEventListener(ev, function(e){
+    if(!examActive) return;
+    var tag = e.target && e.target.tagName;
+    if(tag === 'TEXTAREA' || tag === 'INPUT') return;
+    e.preventDefault();
+  });
+});
 $('startBtn').addEventListener('click', function(){
   var name = $('studentName').value.trim();
   if(!name){ $('nameErr').style.display = 'block'; $('studentName').focus(); return; }
@@ -162,22 +287,18 @@ $('startBtn').addEventListener('click', function(){
   student.phone = phone;
   answers = new Array(QUESTIONS.length).fill(null);
   submitted = false;
-  renderQuestions();
-  updateProgress();
+  $('submitBtn').disabled = false;
+  prepareAttempt();
+  renderCurrent();
   $('startScreen').classList.add('hidden');
   $('resultScreen').classList.add('hidden');
   $('examScreen').classList.remove('hidden');
   $('progressBar').style.display = 'block';
+  examActive = true;
+  startTimer();
   window.scrollTo(0,0);
 });
-$('submitBtn').addEventListener('click', function(){
-  if(submitted) return;
-  var missing = QUESTIONS.length - answeredCount();
-  if(missing > 0 && !confirm('لسه فيه ' + missing + ' سؤال من غير إجابة. متأكد إنك عاوز تسلّم؟')) return;
-  submitted = true;
-  $('submitBtn').disabled = true;
-  showResult();
-});
+$('submitBtn').addEventListener('click', function(){ submitExam(false); });
 function showResult(){
   var mcqTotal = 0, mcqRight = 0, written = [];
   QUESTIONS.forEach(function(q, i){
@@ -188,6 +309,7 @@ function showResult(){
   $('resWho').textContent = student.name + ' — ' + student.phone + ' | كويز الاقتران';
   $('resScore').textContent = mcqRight + ' من ' + mcqTotal;
   $('resPct').textContent = 'درجة الاختيار من متعدد: ' + pct + '%';
+  $('resMeta').textContent = 'الوقت المستغرق: ' + timeTakenMin() + ' دقيقة — مرات الخروج من الصفحة: ' + exitCount;
   var html = '<div style="font-weight:900;font-size:17px">إجاباتك المقالية:</div>';
   written.forEach(function(w){
     html += '<div class="wans"><div class="wq">سؤال ' + w.n + ': ' + esc(w.q) + '</div><div class="wa">' + esc(w.a || '— من غير إجابة —') + '</div></div>';
@@ -197,6 +319,8 @@ function showResult(){
     + '\nرقمي: ' + student.phone
     + '\nخلصت كويز الاقتران.'
     + '\nدرجة الاختيار من متعدد: ' + mcqRight + ' من ' + mcqTotal + ' (' + pct + '%)'
+    + '\nالوقت المستغرق: ' + timeTakenMin() + ' دقيقة'
+    + '\nمرات الخروج من الصفحة: ' + exitCount
     + '\n\nإجاباتي المقالية:';
   written.forEach(function(w){
     msg += '\n\nسؤال ' + w.n + ': ' + w.q + '\nإجابتي: ' + (w.a || '— من غير إجابة —');
@@ -209,6 +333,9 @@ function showResult(){
 }
 $('resetBtn').addEventListener('click', function(){
   submitted = false;
+  examActive = false;
+  stopTimer();
+  $('warnOverlay').classList.add('hidden');
   $('submitBtn').disabled = false;
   $('resultScreen').classList.add('hidden');
   $('startScreen').classList.remove('hidden');
