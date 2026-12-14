@@ -300,12 +300,22 @@ function sendResultToFirestore(mcqRight, mcqTotal, written){
   var writtenTxt = written.map(function(w){ return 'سؤال ' + w.n + ': ' + w.q + '\nإجابتي: ' + (w.a || '— من غير إجابة —'); }).join('\n\n');
   function plainOpt(s){ return String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
   var detailLines = [];
+  var optLetters = ['أ','ب','ج','د','هـ','و'];
   QUESTIONS.forEach(function(q, i){
     if(q.t !== 'mcq') return;
-    var correct = plainOpt(q.opts[q.ans]);
-    if(answers[i] === null || answers[i] === undefined || answers[i] === '') detailLines.push('س' + (i + 1) + ' ⚪ ما جاوبش — الصح: ' + correct);
-    else if(answers[i] === q.ans) detailLines.push('س' + (i + 1) + ' ✅ اختار: ' + plainOpt(q.opts[answers[i]]));
-    else detailLines.push('س' + (i + 1) + ' ❌ اختار: ' + plainOpt(q.opts[answers[i]]) + ' — الصح: ' + correct);
+    if(answers[i] === q.ans){
+      detailLines.push('س' + (i + 1) + ' ✅ اختار: ' + plainOpt(q.opts[answers[i]]));
+      return;
+    }
+    var unanswered = (answers[i] === null || answers[i] === undefined || answers[i] === '');
+    detailLines.push('س' + (i + 1) + (unanswered ? ' ⚪ ما جاوبش' : ' ❌'));
+    detailLines.push('   السؤال: ' + plainOpt(q.q));
+    q.opts.forEach(function(opt, j){
+      var mark = '';
+      if(j === q.ans) mark = ' ✅ الصح';
+      else if(!unanswered && j === answers[i]) mark = ' ❌ اختارها';
+      detailLines.push('   ' + (optLetters[j] || (j + 1)) + ') ' + plainOpt(opt) + mark);
+    });
   });
   var detailTxt = detailLines.join('\n');
   var payload = {fields:{

@@ -48,6 +48,11 @@ input:focus{outline:none;border-color:#2B7A93}
 .row .dline.ok{color:#1e7d32}
 .row .dline.bad{color:#b3261e}
 .row .dline.skip{color:#7A8A92}
+.row .dline.head{font-weight:900;margin-top:10px}
+.row .dline.qtext{color:inherit;font-weight:700;padding-inline-start:14px}
+.row .dline.opt{color:#5b6b72;padding-inline-start:14px}
+.row .dline.opt.ok{color:#1e7d32}
+.row .dline.opt.bad{color:#b3261e}
 .empty{text-align:center;color:#7A8A92;font-weight:800;padding:28px 10px}
 </style>
 </head>
@@ -203,8 +208,23 @@ function detailHtml(r){
   if(!r.detail) return '<div class="sec">تفاصيل الاختياري:</div><div class="dline skip">مفيش تفاصيل للأسئلة في النتيجة دي</div>';
   var lines = String(r.detail).split('\n').filter(function(l){ return l.trim() !== ''; });
   return '<div class="sec">تفاصيل الاختياري:</div>' + lines.map(function(l){
-    var cls = l.indexOf('✅') !== -1 ? 'ok' : (l.indexOf('❌') !== -1 ? 'bad' : 'skip');
-    return '<div class="dline ' + cls + '">' + esc(l) + '</div>';
+    var t = l.trim();
+    var cls;
+    if(/^س\d+\s/.test(t)){
+      cls = t.indexOf('✅') !== -1 ? 'ok' : (t.indexOf('❌') !== -1 ? 'bad' : 'skip');
+      if(t.indexOf('اختار:') === -1 && t.indexOf('الصح:') === -1) cls += ' head';
+    } else if(t.indexOf('السؤال:') === 0){
+      cls = 'qtext';
+    } else if(t.indexOf('✅ الصح') !== -1){
+      cls = 'opt ok';
+    } else if(t.indexOf('❌ اختارها') !== -1){
+      cls = 'opt bad';
+    } else if(/^[أبجدهـو]\)/.test(t)){
+      cls = 'opt';
+    } else {
+      cls = t.indexOf('✅') !== -1 ? 'ok' : (t.indexOf('❌') !== -1 ? 'bad' : 'skip');
+    }
+    return '<div class="dline ' + cls + '">' + esc(t) + '</div>';
   }).join('');
 }
 
