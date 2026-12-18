@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كويز الدعامة التركيبية — الشوربجي في الأحياء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#FAF7F1;color:#1F2E35;line-height:1.7}
+.wrap{max-width:640px;margin:0 auto;padding:16px 14px 48px}
+header{background:linear-gradient(135deg,#2B7A93,#1d5a6e);color:#fff;border-radius:18px;padding:22px 18px;text-align:center;box-shadow:0 10px 30px rgba(90,70,40,.12)}
+header .brand{font-size:26px;font-weight:900}
+header .sub{font-size:15px;opacity:.92;font-weight:700}
+header .quiz{margin-top:10px;display:inline-block;background:#C9A24B;color:#fff;font-weight:900;font-size:19px;padding:4px 22px;border-radius:999px}
+.card{background:#fff;border:1px solid #E9E2D6;border-radius:16px;padding:18px;margin-top:16px;box-shadow:0 10px 30px rgba(90,70,40,.08)}
+label.fl{display:block;font-weight:800;margin:12px 0 6px}
+label.fl:first-child{margin-top:0}
+input[type=text],input[type=tel],textarea{width:100%;font:inherit;font-size:17px;padding:11px 13px;border:2px solid #E7DFD2;border-radius:12px;background:#fff;color:#1F2E35}
+input[type=text]:focus,input[type=tel]:focus,textarea:focus{outline:none;border-color:#2B7A93}
+textarea{min-height:84px;resize:vertical}
+.err{color:#b3261e;font-weight:800;margin-top:8px;display:none}
+.btn{display:block;width:100%;font:inherit;font-weight:900;font-size:19px;border:none;border-radius:14px;padding:14px;cursor:pointer;margin-top:18px}
+.btn-pri{background:#2B7A93;color:#fff}
+.btn-pri:active{background:#1d5a6e}
+.btn-wa{background:#25D366;color:#fff;text-decoration:none;text-align:center}
+.btn-ghost{background:#F1ECE3;color:#1F2E35}
+.btn[disabled]{opacity:.55}
+.note{color:#7A8A92;font-weight:700;font-size:14px;margin-top:10px;text-align:center}
+#progressBar{position:sticky;top:0;z-index:5;background:#FAF7F1;padding:12px 2px 10px;display:none}
+#progressTxt{font-weight:900;font-size:15px}
+.track{height:10px;background:#E7DFD2;border-radius:999px;overflow:hidden;margin-top:6px}
+#progressFill{height:100%;width:0;background:#C9A24B;border-radius:999px;transition:width .25s}
+.qcard{background:#fff;border:1px solid #E9E2D6;border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 10px 30px rgba(90,70,40,.08)}
+.qhead{display:flex;gap:10px;align-items:flex-start}
+.qnum{flex:none;width:34px;height:34px;border-radius:50%;background:#2B7A93;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.qtext{font-weight:800;font-size:17.5px;padding-top:3px}
+.qimg{display:block;max-width:100%;margin:12px auto 4px;border-radius:12px;border:1px solid #E9E2D6;background:#fff}
+table{width:100%;border-collapse:collapse;margin:12px 0 4px;font-weight:700}
+th,td{border:1.5px solid #c9d6dc;padding:8px;text-align:center}
+th{background:#dcebf1}
+.opts{margin-top:12px;display:grid;gap:9px}
+.opt{display:flex;gap:10px;align-items:center;width:100%;text-align:right;font:inherit;font-size:16.5px;font-weight:700;background:#FAF7F1;border:2px solid #E7DFD2;border-radius:13px;padding:11px 13px;cursor:pointer;color:#1F2E35}
+.opt .ltr{flex:none;width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid #C9A24B;color:#8a6d1f;font-weight:900;display:flex;align-items:center;justify-content:center}
+.opt.sel{background:#e3f0f4;border-color:#2B7A93}
+.opt.sel .ltr{background:#2B7A93;border-color:#2B7A93;color:#fff}
+.qcard textarea{margin-top:12px}
+.scoreBig{font-size:44px;font-weight:900;color:#2B7A93;text-align:center;line-height:1.2}
+.scoreSub{text-align:center;font-weight:800;color:#7A8A92}
+.wans{border-top:1.5px dashed #E7DFD2;padding:12px 0}
+.wans:last-child{border-bottom:none}
+.wans .wq{font-weight:800}
+.wans .wa{background:#FAF7F1;border:1px solid #E9E2D6;border-radius:10px;padding:8px 12px;margin-top:6px;white-space:pre-wrap}
+
+#examScreen{user-select:none;-webkit-user-select:none}
+#examScreen textarea,#examScreen input{user-select:text;-webkit-user-select:text}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#timer{font-weight:900;font-size:17px;background:#fff;border:2px solid #E7DFD2;border-radius:999px;padding:2px 14px;direction:ltr}
+#timer.warn{color:#b3261e;border-color:#b3261e;background:#fdecea}
+#dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.dot{width:29px;height:29px;border-radius:50%;border:2px solid #E7DFD2;background:#fff;font:inherit;font-weight:900;font-size:13px;color:#7A8A92;cursor:pointer;padding:0}
+.dot.done{background:#e3f0f4;border-color:#2B7A93;color:#2B7A93}
+.dot.cur{background:#C9A24B;border-color:#C9A24B;color:#fff}
+.navrow{display:flex;gap:10px;margin-top:16px}
+.navrow .btn{margin-top:0}
+.btn[disabled]{opacity:.45}
+#warnOverlay{position:fixed;inset:0;background:rgba(31,46,53,.72);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+.warnBox{background:#fff;border-radius:18px;padding:26px 20px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.warnIcon{font-size:44px;line-height:1.2}
+.warnTxt{font-weight:900;font-size:18px;margin-top:8px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">الشوربجي في الأحياء</div>
+  <div class="sub">مستر رضا ممدوح الشوربجي — الصف الثالث الثانوي</div>
+  <div class="quiz">كويز الدعامة التركيبية</div>
+</header>
+
+<section id="startScreen" class="card">
+  <label class="fl" for="studentName">اسم الطالب *</label>
+  <input type="text" id="studentName" placeholder="اكتب اسمك بالكامل" autocomplete="name">
+  <div class="err" id="nameErr">اكتب اسمك الأول عشان تبدأ الكويز.</div>
+  <label class="fl" for="studentPhone">رقم التليفون *</label>
+  <input type="tel" id="studentPhone" placeholder="مثال: 01012345678" autocomplete="tel" dir="ltr" style="text-align:right">
+  <div class="err" id="phoneErr">اكتب رقم تليفونك صح عشان تبدأ الكويز.</div>
+  <button class="btn btn-pri" id="startBtn" type="button">ابدأ الكويز</button>
+  <div class="note">الكويز 20 سؤال: 16 اختيار من متعدد و4 أسئلة مقالية.<br>⏱️ الوقت 25 دقيقة — الأسئلة والاختيارات مترتبة عشوائيًا لكل طالب، والخروج من الصفحة بيتسجل وبيوصل لمستر رضا.</div>
+</section>
+
+<div id="progressBar">
+  <div class="prow"><div id="progressTxt">سؤال 1 من 20 — أجبت عن 0 من 20</div><div id="timer">⏱️ 25:00</div></div>
+  <div class="track"><div id="progressFill"></div></div>
+  <div id="dots"></div>
+</div>
+
+<section id="examScreen" class="hidden">
+  <div id="questions"></div>
+  <div class="navrow">
+    <button class="btn btn-ghost" id="prevBtn" type="button">السابق</button>
+    <button class="btn btn-pri" id="nextBtn" type="button">التالي</button>
+  </div>
+  <button class="btn btn-pri" id="submitBtn" type="button">تسليم الكويز</button>
+</section>
+
+<div id="warnOverlay" class="hidden">
+  <div class="warnBox">
+    <div class="warnIcon">⚠️</div>
+    <div class="warnTxt" id="warnTxt"></div>
+    <button class="btn btn-pri" id="warnOk" type="button">كمّل الامتحان</button>
+  </div>
+</div>
+
+<section id="resultScreen" class="card hidden">
+  <div class="scoreSub" id="resWho"></div>
+  <div class="scoreBig" id="resScore"></div>
+  <div class="scoreSub" id="resPct"></div>
+  <div class="scoreSub" id="resMeta"></div>
+  <div id="resWritten" style="margin-top:14px"></div>
+  <a class="btn btn-wa" id="waBtn" href="#" target="_blank" rel="noopener">ابعت نتيجتك لمستر رضا على واتساب</a>
+  <button class="btn btn-ghost" id="resetBtn" type="button">امتحان جديد</button>
+</section>
+</div>
+
+<script>
+var QUESTIONS = [{"t": "mcq", "q": "نبات ذبلت أوراقه ثم عادت لانتصابها بعد الري، بينما ظل ساقه منتصبًا طوال الوقت. التفسير الأدق:", "opts": ["انتصاب الساق دعامة فسيولوجية فقط", "انتصاب الساق يرجع أساسًا لدعامة تركيبية، وذبول الأوراق لفقد الدعامة الفسيولوجية", "الذبول سببه تحلل اللجنين", "الري كوّن خلايا اسكلرنشيمية جديدة"], "ans": 1}, {"t": "mcq", "q": "أي ترتيب يعبّر عن زيادة الصلابة وفقد القدرة على الاستطالة في جدار الخلية النباتية؟", "opts": ["ترسيب السليلوز ثم اللجنين", "ترسيب الكيوتيكل ثم امتلاء الخلية بالماء", "امتلاء الخلية بالماء ثم ترسيب السيوبرين", "ترسيب السيوبرين ثم السليلوز"], "ans": 0}, {"t": "mcq", "q": "خلية نباتية حية، جدارها سميك غير ملجنن، وتوجد أسفل البشرة في ساق عشبية. هذه الخلية غالبًا:", "opts": ["اسكلرنشيمية حجرية", "كولنشيمية", "بارنشيمية هوائية", "فلينية"], "ans": 1}, {"t": "mcq", "q": "وجود اللجنين في جدران أوعية الخشب يحقق وظيفتين معًا هما:", "opts": ["منع فقد الماء وتخزين الغذاء", "تدعيم الجدار ومقاومة ضغط الشد أثناء صعود الماء", "زيادة النفاذية والقيام بالبناء الضوئي", "حماية الجذر من الأملاح وتكوين الثغور"], "ans": 1}, {"t": "mcq", "q": "أي مما يلي يفسر عدم قدرة خلايا الاسكلرنشيما الناضجة على الانقسام؟", "opts": ["وجود الكيوتيكل على سطحها", "موت البروتوبلاست وسمك الجدار الملجنن", "غياب السليلوز من جدرانها", "امتلاؤها بالماء"], "ans": 1}, {"t": "mcq", "q": "إذا أُزيل الكيوتيكل من سطح ورقة نبات صحراوي، فالنتيجة المباشرة الأقرب:", "opts": ["توقف صعود الماء في الخشب", "زيادة فقد الماء بالنتح من البشرة", "موت خلايا الكولنشيما", "تحول الخلايا الحجرية إلى ألياف"], "ans": 1}, {"t": "mcq", "q": "الفرق الجوهري بين الكيوتيكل والسيوبرين من حيث الموقع والوظيفة:", "opts": ["الكيوتيكل في الفلين والسيوبرين في بشرة الورقة", "الكيوتيكل يغطي البشرة الخارجية للأجزاء الهوائية، والسيوبرين يرسب في جدران خلايا الفلين", "كلاهما يوجد داخل أوعية الخشب", "كلاهما مادة دعامة فسيولوجية مؤقتة"], "ans": 1}, {"t": "mcq", "q": "خلايا حجرية في لب ثمرة الكمثرى تعطي الإحساس الرملي عند المضغ بسبب:", "opts": ["جدرانها الرقيقة الممتلئة بالماء", "جدرانها السميكة الملجننة وقصرها", "وجود الكيوتيكل عليها", "احتوائها على بلاستيدات خضراء"], "ans": 1}, {"t": "mcq", "q": "أي نسيج يجمع بين الدعامة والمرونة في الأعضاء النامية؟", "opts": ["الاسكلرنشيما", "الكولنشيما", "الفلين", "الخشب الثانوي"], "ans": 1}, {"t": "mcq", "q": "ترسيب السليلوز على الجدار الخلوي يؤدي أساسًا إلى:", "opts": ["زيادة قوة الجدار مع بقاء قدر من المرونة", "جعل الجدار غير منفذ تمامًا للماء", "موت الخلية فورًا", "تحويل الخلية إلى وعاء خشبي"], "ans": 0}, {"t": "mcq", "q": "نبات يعيش في بيئة جافة، أي تكيف تركيبي يقلل فقد الماء ويدعم النبات معًا؟", "opts": ["زيادة الثغور وترقيق الكيوتيكل", "سمك الكيوتيكل ووجود أنسجة دعامية ملجننة", "غياب الاسكلرنشيما وزيادة البارنشيما", "ترسيب السيوبرين في بشرة الورقة فقط"], "ans": 1}, {"t": "mcq", "q": "ألياف الكتان المستخدمة في صناعة الأقمشة تنتمي إلى:", "opts": ["الكولنشيما", "الاسكلرنشيما", "البارنشيما", "الكامبيوم"], "ans": 1}, {"t": "mcq", "q": "لماذا لا تعود الخلية الملجننة إلى الاستطالة رغم امتلائها بالماء؟", "opts": ["لأن الماء لا يدخلها أبدًا", "لأن اللجنين يكسب الجدار صلابة تمنع تمدده", "لأنها تحتوي على كيوتيكل", "لأن ضغط الامتلاء ينعدم في كل الخلايا"], "ans": 1}, {"t": "mcq", "q": "أي عبارة صحيحة عن الدعامة التركيبية؟", "opts": ["تزول بزوال الماء من الخلية", "تعتمد على مواد مرسبة في الجدران أو على سطحها وتبقى بعد موت الخلية غالبًا", "تحدث فقط في الخلايا الحية الممتلئة", "تقتصر على الجذور"], "ans": 1}, {"t": "mcq", "q": "عند فحص قطاع في ساق نبات، وُجدت خلايا طويلة مدببة الطرفين ذات جدران سميكة ملجننة. هذه الخلايا:", "opts": ["ألياف اسكلرنشيمية", "خلايا كولنشيمية", "خلايا حجرية", "خلايا بشرة"], "ans": 0}, {"t": "mcq", "q": "أي اختيار يربط المادة بمكانها ربطًا صحيحًا؟", "opts": ["السيوبرين — جدران خلايا الفلين", "اللجنين — سطح بشرة الورقة الخارجي", "الكيوتيكل — جدران أوعية الخشب", "السليلوز — داخل الفجوة العصارية"], "ans": 0}, {"t": "written", "q": "علّل: تظل سيقان الأشجار منتصبة حتى بعد موت كثير من خلاياها، بينما تذبل الأوراق عند نقص الماء."}, {"t": "written", "q": "قارن بين الكولنشيما والاسكلرنشيما من حيث: حيوية الخلايا، سمك الجدار وتلجننه، والوظيفة."}, {"t": "written", "q": "فسّر دور كل من الكيوتيكل والسيوبرين في حماية النبات، مع ذكر مكان كل منهما."}, {"t": "written", "q": "ما العلاقة بين ترسيب اللجنين في أوعية الخشب وكفاءة نقل الماء إلى الأوراق؟"}];
+var LETTERS = ['أ','ب','ج','د'];
+var answers = new Array(QUESTIONS.length).fill(null);
+var student = {name:'', phone:''};
+var submitted = false;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function tableHtml(){
+  return '<table><tr><th>الكائن</th><th>عدد النسل</th></tr>'
+    + '<tr><td>القمل</td><td>4500</td></tr>'
+    + '<tr><td>الأسد</td><td>2 – 5 شبل</td></tr>'
+    + '<tr><td>الحوت الأزرق</td><td>1 حوت</td></tr>'
+    + '<tr><td>السمكة</td><td>100 – 1000 سمكة</td></tr></table>';
+}
+var order = [], optOrder = [], cur = 0, exitCount = 0;
+var examActive = false, pendingWarning = false;
+var EXAM_SECONDS = 25 * 60, timeLeft = EXAM_SECONDS;
+var startStamp = 0, endStamp = 0, timerId = null, elapsedSec = 0;
+function shuffle(a){
+  for(var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function prepareAttempt(){
+  order = shuffle(QUESTIONS.map(function(_, i){ return i; }));
+  optOrder = QUESTIONS.map(function(q){
+    return q.t === 'mcq' ? shuffle(q.opts.map(function(_, j){ return j; })) : [];
+  });
+  cur = 0; exitCount = 0; pendingWarning = false;
+  timeLeft = EXAM_SECONDS; elapsedSec = 0;
+}
+function renderDots(){
+  var h = '';
+  order.forEach(function(qi, pos){
+    var cls = 'dot' + (pos === cur ? ' cur' : '') + ((answers[qi] !== null && answers[qi] !== '') ? ' done' : '');
+    h += '<button type="button" class="' + cls + '" data-pos="' + pos + '" aria-label="سؤال ' + (pos + 1) + '">' + (pos + 1) + '</button>';
+  });
+  $('dots').innerHTML = h;
+  document.querySelectorAll('.dot').forEach(function(d){
+    d.addEventListener('click', function(){ cur = +d.dataset.pos; renderCurrent(); });
+  });
+}
+function renderCurrent(){
+  var qi = order[cur], q = QUESTIONS[qi];
+  var html = '<div class="qcard" id="qcard' + qi + '"><div class="qhead"><div class="qnum">' + (cur + 1) + '</div><div class="qtext">' + esc(q.q) + '</div></div>';
+  if(q.img) html += '<img class="qimg" src="' + q.img + '" alt="صورة السؤال ' + (cur + 1) + '">';
+  if(q.table && typeof tableHtml === 'function') html += tableHtml();
+  if(q.t === 'mcq'){
+    html += '<div class="opts">';
+    optOrder[qi].forEach(function(oi, pos){
+      html += '<button type="button" class="opt' + (answers[qi] === oi ? ' sel' : '') + '" data-q="' + qi + '" data-o="' + oi + '"><span class="ltr">' + LETTERS[pos] + '</span><span>' + esc(q.opts[oi]) + '</span></button>';
+    });
+    html += '</div>';
+  } else {
+    html += '<textarea data-w="' + qi + '" placeholder="اكتب إجابتك هنا...">' + esc(answers[qi] || '') + '</textarea>';
+  }
+  html += '</div>';
+  $('questions').innerHTML = html;
+  document.querySelectorAll('.opt').forEach(function(b){
+    b.addEventListener('click', function(){
+      answers[+b.dataset.q] = +b.dataset.o;
+      document.querySelectorAll('.opt').forEach(function(x){ x.classList.toggle('sel', x === b); });
+      updateProgress();
+    });
+  });
+  document.querySelectorAll('textarea[data-w]').forEach(function(t){
+    t.addEventListener('input', function(){
+      answers[+t.dataset.w] = t.value.trim() ? t.value : null;
+      updateProgress();
+    });
+  });
+  $('prevBtn').disabled = cur <= 0;
+  $('nextBtn').disabled = cur >= QUESTIONS.length - 1;
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+function answeredCount(){
+  return answers.filter(function(a){ return a !== null && a !== ''; }).length;
+}
+function updateProgress(){
+  var n = answeredCount();
+  $('progressTxt').textContent = 'سؤال ' + (cur + 1) + ' من ' + QUESTIONS.length + ' — أجبت عن ' + n + ' من ' + QUESTIONS.length;
+  $('progressFill').style.width = (n / QUESTIONS.length * 100) + '%';
+  renderDots();
+}
+function fmtTime(s){
+  s = Math.max(0, s);
+  var m = Math.floor(s / 60), ss = s % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+}
+function drawTimer(){
+  var el = $('timer');
+  el.textContent = '⏱️ ' + fmtTime(timeLeft);
+  el.classList.toggle('warn', timeLeft < 300);
+}
+function stopTimer(){
+  if(timerId){ clearInterval(timerId); timerId = null; }
+}
+function startTimer(){
+  stopTimer();
+  startStamp = Date.now();
+  endStamp = startStamp + EXAM_SECONDS * 1000;
+  timeLeft = EXAM_SECONDS;
+  drawTimer();
+  timerId = setInterval(function(){
+    timeLeft = Math.ceil((endStamp - Date.now()) / 1000);
+    if(timeLeft <= 0){ timeLeft = 0; drawTimer(); submitExam(true); return; }
+    drawTimer();
+  }, 250);
+}
+function timeTakenMin(){
+  return Math.max(1, Math.ceil(elapsedSec / 60));
+}
+function submitExam(auto){
+  if(submitted || !examActive) return;
+  var missing = QUESTIONS.length - answeredCount();
+  if(!auto && missing > 0 && !confirm('لسه فيه ' + missing + ' سؤال من غير إجابة. متأكد إنك عاوز تسلّم؟')) return;
+  submitted = true;
+  examActive = false;
+  stopTimer();
+  elapsedSec = Math.min(EXAM_SECONDS, Math.round((Date.now() - startStamp) / 1000));
+  $('submitBtn').disabled = true;
+  $('warnOverlay').classList.add('hidden');
+  showResult();
+}
+$('prevBtn').addEventListener('click', function(){ if(cur > 0){ cur--; renderCurrent(); } });
+$('nextBtn').addEventListener('click', function(){ if(cur < QUESTIONS.length - 1){ cur++; renderCurrent(); } });
+$('warnOk').addEventListener('click', function(){ $('warnOverlay').classList.add('hidden'); });
+document.addEventListener('visibilitychange', function(){
+  if(!examActive) return;
+  if(document.hidden){
+    exitCount++;
+    pendingWarning = true;
+  } else if(pendingWarning){
+    pendingWarning = false;
+    $('warnTxt').textContent = 'خرجت من صفحة الامتحان (' + exitCount + ' مرة) — الخروج بيتسجل وبيوصل لمستر رضا، والمؤقّت شغال.';
+    $('warnOverlay').classList.remove('hidden');
+  }
+});
+['copy', 'cut', 'contextmenu', 'selectstart'].forEach(function(ev){
+  document.addEventListener(ev, function(e){
+    if(!examActive) return;
+    var tag = e.target && e.target.tagName;
+    if(tag === 'TEXTAREA' || tag === 'INPUT') return;
+    e.preventDefault();
+  });
+});
+$('startBtn').addEventListener('click', function(){
+  var name = $('studentName').value.trim();
+  if(!name){ $('nameErr').style.display = 'block'; $('studentName').focus(); return; }
+  $('nameErr').style.display = 'none';
+  var phone = $('studentPhone').value.replace(/[٠-٩]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[^0-9]/g, '');
+  if(phone.length < 10){ $('phoneErr').style.display = 'block'; $('studentPhone').focus(); return; }
+  $('phoneErr').style.display = 'none';
+  student.name = name;
+  student.phone = phone;
+  answers = new Array(QUESTIONS.length).fill(null);
+  submitted = false;
+  $('submitBtn').disabled = false;
+  prepareAttempt();
+  renderCurrent();
+  $('startScreen').classList.add('hidden');
+  $('resultScreen').classList.add('hidden');
+  $('examScreen').classList.remove('hidden');
+  $('progressBar').style.display = 'block';
+  examActive = true;
+  startTimer();
+  window.scrollTo(0,0);
+});
+$('submitBtn').addEventListener('click', function(){ submitExam(false); });
+
+var resultSent = false;
+function sendResultToFirestore(mcqRight, mcqTotal, written){
+  if(resultSent) return;
+  resultSent = true;
+  var writtenTxt = written.map(function(w){ return 'سؤال ' + w.n + ': ' + w.q + '\nإجابتي: ' + (w.a || '— من غير إجابة —'); }).join('\n\n');
+  function plainOpt(s){ return String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
+  var detailLines = [];
+  var optLetters = ['أ','ب','ج','د','هـ','و'];
+  QUESTIONS.forEach(function(q, i){
+    if(q.t !== 'mcq') return;
+    if(answers[i] === q.ans){
+      detailLines.push('س' + (i + 1) + ' ✅ اختار: ' + plainOpt(q.opts[answers[i]]));
+      return;
+    }
+    var unanswered = (answers[i] === null || answers[i] === undefined || answers[i] === '');
+    detailLines.push('س' + (i + 1) + (unanswered ? ' ⚪ ما جاوبش' : ' ❌'));
+    detailLines.push('   السؤال: ' + plainOpt(q.q));
+    q.opts.forEach(function(opt, j){
+      var mark = '';
+      if(j === q.ans) mark = ' ✅ الصح';
+      else if(!unanswered && j === answers[i]) mark = ' ❌ اختارها';
+      detailLines.push('   ' + (optLetters[j] || (j + 1)) + ') ' + plainOpt(opt) + mark);
+    });
+  });
+  var detailTxt = detailLines.join('\n');
+  var payload = {fields:{
+    name:{stringValue: student.name},
+    phone:{stringValue: student.phone},
+    quiz:{stringValue: 'كويز الدعامة التركيبية'},
+    mcqRight:{integerValue: String(mcqRight)},
+    mcqTotal:{integerValue: String(mcqTotal)},
+    written:{stringValue: writtenTxt},
+    detail:{stringValue: detailTxt},
+    exits:{integerValue: String(exitCount)},
+    minutes:{integerValue: String(timeTakenMin())},
+    ts:{timestampValue: new Date().toISOString()}
+  }};
+  var url = 'https://firestore.googleapis.com/v1/projects/tlb-lmstr-rd/databases/(default)/documents/quizResults?key=AIzaSyCKEjcJpnomTVgnu8H0Ou5rSkEYJRT-BVw';
+  function attempt(retriesLeft){
+    try{
+      fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
+        .then(function(r){ if(!r.ok && retriesLeft > 0) setTimeout(function(){ attempt(retriesLeft - 1); }, 3000); })
+        .catch(function(){ if(retriesLeft > 0) setTimeout(function(){ attempt(retriesLeft - 1); }, 3000); });
+    }catch(e){ if(retriesLeft > 0) setTimeout(function(){ attempt(retriesLeft - 1); }, 3000); }
+  }
+  attempt(1);
+}
+function showResult(){
+  var mcqTotal = 0, mcqRight = 0, written = [];
+  QUESTIONS.forEach(function(q, i){
+    if(q.t === 'mcq'){ mcqTotal++; if(answers[i] === q.ans) mcqRight++; }
+    else written.push({n:i+1, q:q.q, a:(answers[i] || '').trim()});
+  });
+  var pct = mcqTotal ? Math.round(mcqRight / mcqTotal * 100) : 0;
+  $('resWho').textContent = student.name + ' — ' + student.phone + ' | كويز الدعامة التركيبية';
+  $('resScore').textContent = mcqRight + ' من ' + mcqTotal;
+  $('resPct').textContent = 'درجة الاختيار من متعدد: ' + pct + '%';
+  $('resMeta').textContent = 'الوقت المستغرق: ' + timeTakenMin() + ' دقيقة — مرات الخروج من الصفحة: ' + exitCount;
+  var html = '<div style="font-weight:900;font-size:17px">إجاباتك المقالية:</div>';
+  written.forEach(function(w){
+    html += '<div class="wans"><div class="wq">سؤال ' + w.n + ': ' + esc(w.q) + '</div><div class="wa">' + esc(w.a || '— من غير إجابة —') + '</div></div>';
+  });
+  $('resWritten').innerHTML = html;
+  var msg = 'السلام عليكم مستر رضا، أنا ' + student.name
+    + '\nرقمي: ' + student.phone
+    + '\nخلصت كويز الدعامة التركيبية.'
+    + '\nدرجة الاختيار من متعدد: ' + mcqRight + ' من ' + mcqTotal + ' (' + pct + '%)'
+    + '\nالوقت المستغرق: ' + timeTakenMin() + ' دقيقة'
+    + '\nمرات الخروج من الصفحة: ' + exitCount
+    + '\n\nإجاباتي المقالية:';
+  written.forEach(function(w){
+    msg += '\n\nسؤال ' + w.n + ': ' + w.q + '\nإجابتي: ' + (w.a || '— من غير إجابة —');
+  });
+  $('waBtn').href = 'https://wa.me/201097218458?text=' + encodeURIComponent(msg);
+  sendResultToFirestore(mcqRight, mcqTotal, written);
+  $('examScreen').classList.add('hidden');
+  $('progressBar').style.display = 'none';
+  $('resultScreen').classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+$('resetBtn').addEventListener('click', function(){
+  submitted = false;
+  resultSent = false;
+  examActive = false;
+  stopTimer();
+  $('warnOverlay').classList.add('hidden');
+  $('submitBtn').disabled = false;
+  $('resultScreen').classList.add('hidden');
+  $('startScreen').classList.remove('hidden');
+  window.scrollTo(0,0);
+});
+</script>
+</body>
+</html>
